@@ -70,6 +70,24 @@ public sealed partial class XsemuGitHubClient
         };
     }
 
+    /// <summary>
+    /// The file list of a release zip, read with HTTP Range requests (no download). Cached by the asset's SHA-256,
+    /// which GitHub publishes, so a listing is fetched once per file content.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> GetZipListingAsync(GitHubAsset asset, CancellationToken ct)
+    {
+        var key = asset.Sha256 is { } sha ? $"ziplist-{sha}" : null;
+        var path = key is null ? null : CachePath(key);
+        if (path is not null && File.Exists(path))
+        {
+            var cached = JsonStore.Load(path, () => new List<string>());
+            if (cached.Count > 0) return cached;
+        }
+        var list = await RemoteZipLister.ListAsync(_http, new Uri(asset.DownloadUrl), asset.Size, ct).ConfigureAwait(false);
+        if (path is not null) JsonStore.Save(path, list.ToList());
+        return list;
+    }
+
     public async Task<CoreDevelopmentStatus> GetCoreStatusAsync(bool force, CancellationToken ct)
     {
         var doc = await GetCachedAsync($"https://raw.githubusercontent.com/{Repository}/main/docs/core/ARCHITECTURE.md", force, ct,

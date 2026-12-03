@@ -15,6 +15,11 @@ public sealed class AppPaths
     public string DownloadHistoryFile => Path.Combine(Data, "downloads.json");
     public string LibraryFile => Path.Combine(Data, "library.json");
     public string ReportsFile => Path.Combine(Data, "test-reports.json");
+    public string InstallHistoryFile => Path.Combine(Data, "install-history.json");
+    public string LabFile => Path.Combine(Data, "lab-tests.json");
+    public string InspectionsFile => Path.Combine(Data, "game-inspections.json");
+    public string CoreSessionLogs => Path.Combine(Logs, "core-sessions");
+    public string PerformanceDir => Path.Combine(Root, "performance");
 
     public AppPaths(string? root = null)
     {
@@ -25,7 +30,7 @@ public sealed class AppPaths
 
     public void EnsureCreated()
     {
-        foreach (var d in new[] { Root, Logs, Crashes, Cache, Backups, Data })
+        foreach (var d in new[] { Root, Logs, Crashes, Cache, Backups, Data, CoreSessionLogs })
             Directory.CreateDirectory(d);
     }
 }

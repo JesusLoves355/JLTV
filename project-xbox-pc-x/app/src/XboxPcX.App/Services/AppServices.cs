@@ -22,6 +22,10 @@ public sealed class AppServices
     public required TestReportStore Reports { get; init; }
     public required XsemuState Xsemu { get; init; }
     public required HardwareState Hardware { get; init; }
+    public required InstallHistory InstallHistory { get; init; }
+    public required LabStore Lab { get; init; }
+    public required GameInspectionStore Inspections { get; init; }
+    public required SystemMonitor Monitor { get; init; }
 
     public static AppServices Create(string? root = null, HttpMessageHandler? handler = null)
     {
@@ -42,16 +46,28 @@ public sealed class AppServices
         var downloads = new DownloadManager(http, paths.DownloadHistoryFile, () => settings.DownloadDir);
         var library = new GameLibrary(paths.LibraryFile);
         var reports = new TestReportStore(paths.ReportsFile);
+        var history = new InstallHistory(paths.InstallHistoryFile);
+        var lab = new LabStore(paths.LabFile);
+        try { lab.MigrateFrom(reports); } catch (Exception ex) { Log.Warn("Lab", "Couldn't migrate old test reports: " + ex.Message); }
         LaunchGuard.AutoGpuPreference = settings.Current.AutoAdjustToHardware;
         var services = new AppServices
         {
             Paths = paths, Settings = settings, Crash = crash, Http = http, GitHub = github, Installs = installs,
             Downloads = downloads, Library = library, Reports = reports,
-            Xsemu = new XsemuState(github, installs),
+            Xsemu = new XsemuState(github, installs, history, downloads) { LastNotifiedTag = () => settings.Current.LastNotifiedTag },
             Hardware = new HardwareState(settings),
+            InstallHistory = history, Lab = lab,
+            Inspections = new GameInspectionStore(paths.InspectionsFile),
+            Monitor = new SystemMonitor(OperatingSystem.IsWindows() ? new NvidiaSmiSampler() : null),
         };
         settings.Changed += _ => LaunchGuard.AutoGpuPreference = settings.Current.AutoAdjustToHardware;
-        services.Hardware.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(HardwareState.Profile)) services.ApplyHardwareAdjustments(); };
+        services.Hardware.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(HardwareState.Profile)) return;
+            services.ApplyHardwareAdjustments();
+            services.RecordHardwareLab();
+            services.CheckCoreDependencies();
+        };
         services.Xsemu.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(XsemuState.Installed)) services.ApplyHardwareAdjustments(); };
         return services;
     }
@@ -92,6 +108,31 @@ public sealed class AppServices
         LastAdjustment = $"{DateTime.Now:HH:mm}: " + (notes.Count > 0 ? string.Join("; ", notes) : "nothing needed changing") + ".";
         Log.Info("Hardware", "Auto-adjust: " + LastAdjustment);
         return LastAdjustment;
+    }
+
+    public string HardwareSummary => Hardware.Report is { } r
+        ? $"{r.CpuName}; {r.InstalledRamGb:0} GB RAM; {r.PrimaryGpu?.Name ?? "no GPU"}; {r.OsName}"
+        : "Hardware not scanned";
+
+    /// <summary>Hardware and Windows Lab categories are measured by the app after each scan.</summary>
+    public void RecordHardwareLab()
+    {
+        if (Hardware.Report is not { } r) return;
+        var (hs, hsum) = LabEvaluator.HardwareResult(Hardware.Profile);
+        Lab.RecordAutomatic(LabCategory.Hardware, hs, hsum, HardwareSummary);
+        var (ws, wsum) = LabEvaluator.WindowsResult(r);
+        Lab.RecordAutomatic(LabCategory.Windows, ws, wsum, HardwareSummary);
+    }
+
+    /// <summary>Runs the Core dependency check (read-only) and feeds it into the readiness status.</summary>
+    public IReadOnlyList<DependencyResult> CheckCoreDependencies()
+    {
+        var deps = CoreDependencyChecker.Check(Hardware.Report, CoreDependencyChecker.CurrentHost(Settings.XsemuInstallDir));
+        Xsemu.CoreDependencies = deps;
+        if (Xsemu.Readiness.CoreInstall is not null)
+            InstallHistory.Add(InstallEventKind.DependencyCheck, Xsemu.Readiness.CoreInstall.Tag,
+                $"{deps.Count(d => d.State == CheckState.Pass)} of {deps.Count} met", !deps.Any(d => d.Required && d.State == CheckState.Fail));
+        return deps;
     }
 
     public void Shutdown()

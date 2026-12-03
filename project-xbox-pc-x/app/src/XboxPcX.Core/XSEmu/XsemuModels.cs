@@ -62,7 +62,10 @@ public sealed class XsemuManifest
     public string? LauncherAsset { get; init; }
     public string? LauncherSha256 { get; init; }
     public long? LauncherSize { get; init; }
-    /// <summary>True when the manifest carries a "core" entry: the sign that a release ships an XSEmu Core.</summary>
+    /// <summary>
+    /// True when the manifest carries a "core" entry. XSEmu's launcher ignores such an entry (it comes from releases of
+    /// the removed legacy Core), so it is NOT evidence of the new Core; see <see cref="ReleaseClassifier"/>.
+    /// </summary>
     public bool HasCoreEntry { get; init; }
     public IReadOnlyList<string> TopLevelKeys { get; init; } = Array.Empty<string>();
 }
@@ -72,7 +75,7 @@ public enum CoreAvailability
     Unknown,
     /// <summary>The new Core is in development; the latest release does not ship it.</summary>
     NotReleased,
-    /// <summary>The latest release's manifest lists a Core.</summary>
+    /// <summary>The latest release contains xsemu-core.exe (or names a Core asset).</summary>
     InLatestRelease,
     /// <summary>A verified local install contains xsemu-core.exe.</summary>
     Installed,

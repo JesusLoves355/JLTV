@@ -12,6 +12,10 @@ public sealed class AppSettings
     public bool ShowSecurityWarnings { get; set; } = true;
     /// <summary>Adapt the app and XSEmu's graphics-card choice to the detected hardware.</summary>
     public bool AutoAdjustToHardware { get; set; } = true;
+    /// <summary>The newest release tag the user was already told about (release response).</summary>
+    public string? LastNotifiedTag { get; set; }
+    /// <summary>How often to re-check GitHub for releases while the app is open; 0 = only at start and on request.</summary>
+    public int ReleaseCheckHours { get; set; } = 6;
     public string LastSection { get; set; } = "home";
     public string XsemuRepository { get; set; } = "zortos293/XSEmu";
     public string? XsemuInstallDir { get; set; }
@@ -26,6 +30,7 @@ public sealed class AppSettings
         if (string.IsNullOrWhiteSpace(XsemuRepository) || !System.Text.RegularExpressions.Regex.IsMatch(XsemuRepository, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
             XsemuRepository = "zortos293/XSEmu";
         ReleaseCacheMinutes = Math.Clamp(ReleaseCacheMinutes, 1, 1440);
+        ReleaseCheckHours = Math.Clamp(ReleaseCheckHours, 0, 168);
         LibraryFolders = (LibraryFolders ?? new()).Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (string.IsNullOrWhiteSpace(LastSection)) LastSection = "home";
         return this;
