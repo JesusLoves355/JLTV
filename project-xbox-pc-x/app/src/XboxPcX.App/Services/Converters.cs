@@ -34,6 +34,10 @@ public sealed class StatusBrushConverter : IValueConverter
         CompatStatus.InDevelopment => Palette.Amber,
         CompatStatus.NotSupported => Palette.Red,
         CompatStatus.NotTested => Palette.Grey,
+        ProfileTier.Recommended => Palette.Green,
+        ProfileTier.Minimum => Palette.Amber,
+        ProfileTier.BelowMinimum => Palette.Red,
+        ProfileTier.Unknown => Palette.Grey,
         CheckState.Pass => Palette.Green,
         CheckState.Partial => Palette.Amber,
         CheckState.Fail => Palette.Red,
@@ -65,6 +69,10 @@ public sealed class StatusTextConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
         CompatStatus s => s.Label(),
+        ProfileTier.Recommended => "RECOMMENDED",
+        ProfileTier.Minimum => "MINIMUM",
+        ProfileTier.BelowMinimum => "BELOW MINIMUM",
+        ProfileTier.Unknown => "NOT SCANNED",
         CheckState.Pass => "PASS",
         CheckState.Partial => "PARTIAL",
         CheckState.Fail => "FAIL",

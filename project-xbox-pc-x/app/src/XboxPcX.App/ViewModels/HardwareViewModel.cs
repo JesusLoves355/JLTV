@@ -14,7 +14,11 @@ public sealed partial class HardwareViewModel : PageViewModel
 {
     public HardwareViewModel(MainWindowViewModel shell) : base(shell)
     {
-        Hardware.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(HardwareState.Report)) BuildProfile(); };
+        Hardware.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(HardwareState.Report)) BuildProfile();
+            if (e.PropertyName is nameof(HardwareState.Profile)) OnPropertyChanged(nameof(AdjustmentStatus));
+        };
         BuildProfile();
     }
 
@@ -22,6 +26,15 @@ public sealed partial class HardwareViewModel : PageViewModel
     public override string Subtitle => "What this PC has, checked against XSEmu's published requirements";
     public HardwareState Hardware => Services.Hardware;
     public string ScoreExplanation => CompatibilityScore.Explanation;
+    public string AdjustmentStatus => Services.LastAdjustment;
+    public bool HasLimits => Hardware.Profile.Limits.Count > 0;
+
+    [RelayCommand] private void ApplyAdjustments()
+    {
+        var result = Services.ApplyHardwareAdjustments(force: true);
+        OnPropertyChanged(nameof(AdjustmentStatus));
+        Shell.Notify("Adjusted for this PC", result, Hardware.Profile.Tier == ProfileTier.Unknown ? ToastKind.Warning : ToastKind.Success);
+    }
 
     [ObservableProperty] private IReadOnlyList<ProfileCheck> _profile = Array.Empty<ProfileCheck>();
 
@@ -47,6 +60,8 @@ public sealed partial class HardwareViewModel : PageViewModel
     [RelayCommand] private Task Scan() => Shell.Guard("Hardware scan", async () =>
     {
         await Hardware.ScanAsync();
+        OnPropertyChanged(nameof(AdjustmentStatus));
+        OnPropertyChanged(nameof(HasLimits));
         Shell.Notify("Hardware scanned", Hardware.Score is { } s ? $"Requirement score {s.Score}/{s.Max}" : "Done", ToastKind.Success);
     });
 
@@ -82,6 +97,11 @@ public sealed partial class HardwareViewModel : PageViewModel
             foreach (var c in score.Criteria) sb.AppendLine($"  [{c.State,-7}] {c.Points,2}/{c.MaxPoints,-2} {c.Name}: {c.Detail}  (needs {c.Requirement}; {c.Source})");
             sb.AppendLine(CompatibilityScore.Explanation);
         }
+        var profile = HardwareProfile.Build(r);
+        sb.AppendLine().AppendLine($"Adjusted for this PC: {profile.Tier} - {profile.Summary}");
+        sb.AppendLine($"  {profile.MinimumReason}");
+        foreach (var a in profile.Adjustments) sb.AppendLine($"  {(a.Automatic ? "[auto]" : "      ")} {a.Name}: {a.Value} ({a.Reason})");
+        foreach (var l in profile.Limits) sb.AppendLine($"  [limit] {l}");
         sb.AppendLine().AppendLine("Dependencies:");
         foreach (var d in deps) sb.AppendLine($"  [{d.State,-7}] {d.Name} ({d.RequiredText}): {d.Detail}");
         if (r.ProbeErrors.Count > 0) { sb.AppendLine().AppendLine("Probe errors:"); foreach (var e in r.ProbeErrors) sb.AppendLine("  " + e); }

@@ -10,6 +10,8 @@ public sealed class AppSettings
     public bool ControllerEnabled { get; set; } = true;
     public bool CheckReleasesOnStart { get; set; } = true;
     public bool ShowSecurityWarnings { get; set; } = true;
+    /// <summary>Adapt the app and XSEmu's graphics-card choice to the detected hardware.</summary>
+    public bool AutoAdjustToHardware { get; set; } = true;
     public string LastSection { get; set; } = "home";
     public string XsemuRepository { get; set; } = "zortos293/XSEmu";
     public string? XsemuInstallDir { get; set; }

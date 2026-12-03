@@ -24,6 +24,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [ObservableProperty] private bool _controllerEnabled;
     [ObservableProperty] private bool _checkReleasesOnStart;
     [ObservableProperty] private bool _showSecurityWarnings;
+    [ObservableProperty] private bool _autoAdjustToHardware;
     [ObservableProperty] private LogLevel _logLevel;
     [ObservableProperty] private decimal _cacheMinutes;
     [ObservableProperty] private string _installDir = "";
@@ -42,6 +43,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         ControllerEnabled = s.ControllerEnabled;
         CheckReleasesOnStart = s.CheckReleasesOnStart;
         ShowSecurityWarnings = s.ShowSecurityWarnings;
+        AutoAdjustToHardware = s.AutoAdjustToHardware;
         LogLevel = s.LogLevel;
         CacheMinutes = s.ReleaseCacheMinutes;
         InstallDir = Services.Settings.XsemuInstallDir;
@@ -71,6 +73,11 @@ public sealed partial class SettingsViewModel : PageViewModel
     partial void OnControllerEnabledChanged(bool value) => Save(s => s.ControllerEnabled = value);
     partial void OnCheckReleasesOnStartChanged(bool value) => Save(s => s.CheckReleasesOnStart = value);
     partial void OnShowSecurityWarningsChanged(bool value) => Save(s => s.ShowSecurityWarnings = value);
+    partial void OnAutoAdjustToHardwareChanged(bool value)
+    {
+        Save(s => s.AutoAdjustToHardware = value);
+        if (value && Services.Hardware.Profile.Tier != XboxPcX.Core.Hardware.ProfileTier.Unknown) Services.ApplyHardwareAdjustments();
+    }
     partial void OnLogLevelChanged(LogLevel value) => Save(s => s.LogLevel = value);
     partial void OnCacheMinutesChanged(decimal value) => Save(s => s.ReleaseCacheMinutes = (int)value);
 

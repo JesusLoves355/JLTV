@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.1 (2026-12-03)
+
+- **Adjusts to the PC it runs on.** The Hardware page has a new "Adjusted for this PC" card:
+  - **Tier:** RECOMMENDED / MINIMUM / BELOW MINIMUM.
+  - **16 GB RAM minimum:** game launches are refused below 16 GB of RAM, and before the first hardware scan. Windows hides a little RAM, so a 16 GB PC showing 15.3 GB still counts.
+  - **Graphics card:** on PCs with more than one graphics card (for example Radeon 780M plus RTX 5060), XSEmu is set to Windows' "High performance" graphics so it runs on the card with the most video memory. This is the per-user Settings > Display > Graphics setting. It needs no admin rights, and is applied at install and before each launch.
+  - **Memory mode:** "16 GB mode" (memory models that need 32 GB are unavailable) or "Full (32 GB)".
+  - **App animations:** turned off on weaker PCs to leave the CPU and GPU free.
+  - **Limits:** what the hardware can't make up for (VRAM under 8 GB, no Shader Model 6.6 or mesh shaders, under 8 cores, no AVX2, Resizable BAR off, low disk space).
+  - The app can't make a game need less than it does; this card says so.
+- **Settings:** "Adjust to this PC automatically" (on by default).
+- **Hardware report:** `--hardware-report [folder]` writes the hardware report, now including the adjustments, without opening a window.
+- **Tests:** 62 automated tests, up from 51.
+
 ## 0.5.0, "The Next Generation" (2026-12-03)
 
 The first desktop app: **PROJECT XBOX PC X.exe**, a Windows program (.NET 8 + Avalonia) that replaces the

@@ -51,6 +51,56 @@
         </DockPanel>
       </Border>
 
+      <!-- Auto-adjust -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="h2" Text="Adjusted for this PC" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Hardware.Profile.Summary}" />
+            </StackPanel>
+            <Border Grid.Column="1" Classes="badge large" VerticalAlignment="Center" Background="{Binding Hardware.Profile.Tier, Converter={x:Static s:StatusBrushConverter.Instance}}">
+              <TextBlock Text="{Binding Hardware.Profile.Tier, Converter={x:Static s:StatusTextConverter.Instance}}" />
+            </Border>
+          </Grid>
+          <Border Classes="inset">
+            <StackPanel Spacing="4">
+              <TextBlock FontWeight="SemiBold" Text="Minimum to launch games: 16 GB of RAM" />
+              <TextBlock TextWrapping="Wrap" Foreground="{Binding Hardware.Profile.MeetsMinimum, Converter={x:Static s:StatusBrushConverter.Instance}}" Text="{Binding Hardware.Profile.MinimumReason}" />
+            </StackPanel>
+          </Border>
+          <ItemsControl ItemsSource="{Binding Hardware.Profile.Adjustments}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="h:ProfileAdjustment">
+                <Grid ColumnDefinitions="210,220,*" Margin="0,4">
+                  <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding Value}" TextWrapping="Wrap" MaxWidth="150" />
+                    <Border Classes="badge" Background="{StaticResource Accent}" IsVisible="{Binding Automatic}" VerticalAlignment="Top"><TextBlock Text="AUTO" /></Border>
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Classes="muted small" TextWrapping="Wrap" Text="{Binding Reason}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Spacing="6" IsVisible="{Binding Hardware.Profile.Limits.Count}">
+            <TextBlock Classes="h3" Text="What this hardware limits" />
+            <ItemsControl ItemsSource="{Binding Hardware.Profile.Limits}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock TextWrapping="Wrap" Margin="0,2" Foreground="{StaticResource Warn}" Text="{Binding StringFormat='• {0}'}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Classes="primary" Content="Apply adjustments now" Command="{Binding ApplyAdjustmentsCommand}" />
+            <TextBlock Classes="muted small" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding AdjustmentStatus}" />
+          </StackPanel>
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="This adapts the app and XSEmu's graphics-card choice to your PC. It can't make a game need less than it does; the limits above say what your hardware can't make up for." />
+        </StackPanel>
+      </Border>
+
       <!-- Expected profile -->
       <Border Classes="card">
         <StackPanel Spacing="10">

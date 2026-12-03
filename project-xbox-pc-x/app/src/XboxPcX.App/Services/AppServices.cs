@@ -1,6 +1,7 @@
 using XboxPcX.Core.Compat;
 using XboxPcX.Core.Downloads;
 using XboxPcX.Core.Games;
+using XboxPcX.Core.Hardware;
 using XboxPcX.Core.Infrastructure;
 using XboxPcX.Core.Net;
 using XboxPcX.Core.XSEmu;
@@ -41,13 +42,56 @@ public sealed class AppServices
         var downloads = new DownloadManager(http, paths.DownloadHistoryFile, () => settings.DownloadDir);
         var library = new GameLibrary(paths.LibraryFile);
         var reports = new TestReportStore(paths.ReportsFile);
-        return new AppServices
+        LaunchGuard.AutoGpuPreference = settings.Current.AutoAdjustToHardware;
+        var services = new AppServices
         {
             Paths = paths, Settings = settings, Crash = crash, Http = http, GitHub = github, Installs = installs,
             Downloads = downloads, Library = library, Reports = reports,
             Xsemu = new XsemuState(github, installs),
             Hardware = new HardwareState(settings),
         };
+        settings.Changed += _ => LaunchGuard.AutoGpuPreference = settings.Current.AutoAdjustToHardware;
+        services.Hardware.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(HardwareState.Profile)) services.ApplyHardwareAdjustments(); };
+        services.Xsemu.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(XsemuState.Installed)) services.ApplyHardwareAdjustments(); };
+        return services;
+    }
+
+    /// <summary>What the last automatic adjustment did, for the Hardware page.</summary>
+    public string LastAdjustment { get; private set; } = "Not applied yet.";
+
+    /// <summary>
+    /// Applies the hardware profile when "Adjust to this PC automatically" is on: app animations to suit the PC, and
+    /// Windows' "High performance" graphics setting for the verified XSEmu executables on multi-GPU PCs.
+    /// </summary>
+    public string ApplyHardwareAdjustments(bool force = false)
+    {
+        var profile = Hardware.Profile;
+        if (profile.Tier == ProfileTier.Unknown) return LastAdjustment = "Scan the hardware first.";
+        if (!force && !Settings.Current.AutoAdjustToHardware) return LastAdjustment = "Automatic adjustment is off (Settings).";
+        var notes = new List<string>();
+        if (Settings.Current.Animations != profile.AppAnimations)
+        {
+            Settings.Update(s => s.Animations = profile.AppAnimations);
+            notes.Add($"animations {(profile.AppAnimations ? "on" : "off")}");
+        }
+        if (profile.HybridGraphics && Xsemu.ActiveInstall is not { Verified: true })
+            notes.Add("XSEmu isn't installed yet; its graphics card will be set when it is");
+        if (profile.HybridGraphics && Xsemu.ActiveInstall is { Verified: true } install)
+        {
+            if (!GpuPreference.IsSupported) notes.Add("graphics preference needs Windows");
+            else
+            {
+                try
+                {
+                    var n = GpuPreference.SetHighPerformance(LaunchGuard.GraphicsExecutables(install));
+                    notes.Add(n > 0 ? $"XSEmu set to High performance graphics ({n} program(s))" : "XSEmu already on High performance graphics");
+                }
+                catch (Exception ex) { notes.Add("couldn't set the graphics preference: " + ex.Message); }
+            }
+        }
+        LastAdjustment = $"{DateTime.Now:HH:mm}: " + (notes.Count > 0 ? string.Join("; ", notes) : "nothing needed changing") + ".";
+        Log.Info("Hardware", "Auto-adjust: " + LastAdjustment);
+        return LastAdjustment;
     }
 
     public void Shutdown()

@@ -13,6 +13,8 @@
           <ToggleSwitch Content="Animations and transitions" IsChecked="{Binding Animations}" />
           <ToggleSwitch Content="Xbox controller navigation" IsChecked="{Binding ControllerEnabled}" />
           <ToggleSwitch Content="Show security warnings" IsChecked="{Binding ShowSecurityWarnings}" />
+          <ToggleSwitch Content="Adjust to this PC automatically" IsChecked="{Binding AutoAdjustToHardware}" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="After each hardware scan: animations are set to suit the PC, and on PCs with two graphics cards XSEmu is set to Windows' &quot;High performance&quot; graphics. Games always need at least 16 GB of RAM, whatever this setting says." />
           <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Keyboard: Ctrl+1…8 switch sections, Tab moves focus, Enter selects, Esc leaves full screen. Controller: LB/RB switch sections, D-pad or left stick moves, A selects, B returns to the menu, View toggles full screen." />
         </StackPanel>
       </Border>

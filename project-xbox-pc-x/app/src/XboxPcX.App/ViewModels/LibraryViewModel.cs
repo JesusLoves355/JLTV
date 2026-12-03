@@ -72,7 +72,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     {
         if (Selected is null) { CanLaunch = CanInspect = false; LaunchReason = ""; return; }
         var install = Services.Xsemu.ActiveInstall;
-        var launch = LaunchGuard.CanLaunchGame(Selected.Game, install);
+        var launch = LaunchGuard.CanLaunchGame(Selected.Game, install, Services.Hardware.Profile);
         CanLaunch = launch.Allowed;
         LaunchReason = launch.Reason;
         CanInspect = LaunchGuard.CanInspect(Selected.Game, install).Allowed;
@@ -149,7 +149,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     [RelayCommand] private Task Launch() => Shell.Guard("Launch", async () =>
     {
         if (Selected is null || Services.Xsemu.ActiveInstall is not { } install) return;
-        var decision = LaunchGuard.CanLaunchGame(Selected.Game, install);
+        var decision = LaunchGuard.CanLaunchGame(Selected.Game, install, Services.Hardware.Profile);
         if (!decision.Allowed) { Shell.Notify("Can't launch", decision.Reason, ToastKind.Warning); return; }
         if (InspectBeforeLaunch && CanInspect) await InspectCommand.ExecuteAsync(null);
         var ok = await Shell.ConfirmAsync("Launch through XSEmu",

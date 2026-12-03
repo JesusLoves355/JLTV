@@ -131,6 +131,42 @@ public class UiTests
         Snap(w, "23-xsemu-installed");
     }
 
+    private sealed class FixedProbe(HardwareReport r) : IHardwareProbe { public HardwareReport Collect() => r; }
+
+    [AvaloniaFact]
+    public async Task Hardware_page_shows_the_adjustments_for_a_hybrid_laptop()
+    {
+        // Test data shaped like the owner's laptop (two GPUs, 32 GB); not a real scan.
+        var hw = HardwareTests.FullSpec();
+        hw.Gpus.Insert(0, new GpuInfo { Name = "AMD Radeon 780M Graphics", VendorId = 0x1002, DedicatedVideoMemory = 512L << 20, MaxFeatureLevel = "12_1", ShaderModel = "6.7", MeshShaderTier = 1 });
+        var (w, vm, t) = Start(probe: new FixedProbe(hw));
+        using var _ = t;
+        await vm.InitializeAsync();
+        vm.Navigate("hardware");
+        await Settle();
+        Assert.Equal(ProfileTier.Recommended, vm.Services.Hardware.Profile.Tier);
+        Assert.True(vm.Services.Hardware.Profile.HybridGraphics);
+        var page = (HardwareViewModel)vm.CurrentPage!;
+        page.ApplyAdjustmentsCommand.Execute(null);
+        await Settle();
+        Snap(w, "25-hardware-adjusted");
+    }
+
+    [AvaloniaFact]
+    public async Task Pc_below_16_gb_is_flagged()
+    {
+        var hw = HardwareTests.FullSpec();
+        hw.InstalledRamBytes = 8L << 30;
+        var (w, vm, t) = Start(probe: new FixedProbe(hw));
+        using var _ = t;
+        await vm.InitializeAsync();
+        vm.Navigate("hardware");
+        await Settle();
+        Assert.False(vm.Services.Hardware.Profile.MeetsMinimum);
+        Assert.False(vm.Services.Settings.Current.Animations);
+        Snap(w, "26-hardware-below-minimum");
+    }
+
     [AvaloniaFact]
     public async Task Settings_persist_and_section_is_remembered()
     {

@@ -122,6 +122,8 @@ public sealed partial class HardwareState : ObservableObject
     [ObservableProperty] private CompatibilityScore? _score;
     [ObservableProperty] private IReadOnlyList<DependencyResult> _dependencies = Array.Empty<DependencyResult>();
     [ObservableProperty] private bool _isScanning;
+    /// <summary>How the app adapts to this PC; recalculated after every scan.</summary>
+    [ObservableProperty] private HardwareProfile _profile = HardwareProfile.Build(null);
 
     /// <summary>Tests can replace the probe.</summary>
     public IHardwareProbe Probe { get; set; } = HardwareProbe.CreateForCurrentOs();
@@ -139,6 +141,7 @@ public sealed partial class HardwareState : ObservableObject
             });
             Report = report;
             Score = CompatibilityScorer.Score(report);
+            Profile = HardwareProfile.Build(report);
             Dependencies = deps;
             Log.Info("Hardware", $"Scan: {report.CpuName}; GPU {report.PrimaryGpu?.Name ?? "?"}; score {Score.Score}/{Score.Max}");
         }

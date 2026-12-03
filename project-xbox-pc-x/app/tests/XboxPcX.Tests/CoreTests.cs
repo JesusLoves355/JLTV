@@ -363,11 +363,11 @@ public class LibraryTests
         var game = new GameEntry { Id = "g", Name = "G", Status = InstallStatus.Installed, Folder = t.Path };
         if (OperatingSystem.IsWindows())
         {
-            var d = LaunchGuard.CanLaunchGame(game, install);
+            var d = LaunchGuard.CanLaunchGame(game, install, HardwareProfile.Build(HardwareTests.FullSpec()));
             Assert.False(d.Allowed);
             Assert.Contains("no XSEmu Core", d.Reason);
         }
-        else Assert.False(LaunchGuard.CanLaunchGame(game, install).Allowed);
+        else Assert.False(LaunchGuard.CanLaunchGame(game, install, HardwareProfile.Build(HardwareTests.FullSpec())).Allowed);
     }
 }
 
@@ -527,5 +527,97 @@ public class HeadlessTests
             Assert.False(XboxPcX.App.Services.HeadlessCommands.TryRun(Array.Empty<string>(), services, out _));
         }
         finally { services.Shutdown(); }
+    }
+}
+
+public class HardwareProfileTests
+{
+    private static HardwareReport WithRam(long installedGb, long visibleBytes = 0)
+    {
+        var hw = HardwareTests.FullSpec();
+        hw.InstalledRamBytes = installedGb << 30;
+        hw.VisibleRamBytes = visibleBytes;
+        return hw;
+    }
+
+    [Fact]
+    public void Full_spec_laptop_is_recommended()
+    {
+        var p = HardwareProfile.Build(HardwareTests.FullSpec());
+        Assert.Equal(ProfileTier.Recommended, p.Tier);
+        Assert.True(p.MeetsMinimum);
+        Assert.True(p.AppAnimations);
+    }
+
+    [Fact]
+    public void Sixteen_gb_is_minimum_tier_and_can_launch()
+    {
+        var p = HardwareProfile.Build(WithRam(16));
+        Assert.Equal(ProfileTier.Minimum, p.Tier);
+        Assert.True(p.MeetsMinimum);
+        Assert.Contains(p.Adjustments, a => a.Value == "16 GB mode");
+    }
+
+    [Fact]
+    public void Visible_ram_allows_windows_reserve_on_a_16_gb_pc()
+    {
+        var p = HardwareProfile.Build(WithRam(0, (long)(15.3 * (1L << 30))));
+        Assert.True(p.MeetsMinimum);
+    }
+
+    [Theory]
+    [InlineData(8)]
+    [InlineData(12)]
+    public void Below_16_gb_blocks_game_launch(long gb)
+    {
+        var p = HardwareProfile.Build(WithRam(gb));
+        Assert.Equal(ProfileTier.BelowMinimum, p.Tier);
+        Assert.False(p.MeetsMinimum);
+        Assert.False(p.AppAnimations);
+        Assert.Contains("16 GB minimum", p.Limits[0]);
+
+        using var t = new TempDir();
+        var zip = Fixtures.LauncherZip(withCore: true);
+        File.WriteAllBytes(t.File("l.zip"), zip);
+        var install = new XsemuInstallManager(() => t.File("i")).InstallFromZip(t.File("l.zip"), "v9", Fixtures.Sha(zip));
+        var game = new GameEntry { Id = "g", Name = "G", Status = InstallStatus.Installed, Folder = t.Path };
+        var d = LaunchGuard.CanLaunchGame(game, install, p);
+        Assert.False(d.Allowed);
+        Assert.Contains("16 GB minimum", d.Reason);
+    }
+
+    [Fact]
+    public void Unscanned_pc_cannot_launch()
+    {
+        var game = new GameEntry { Id = "g", Name = "G", Status = InstallStatus.Installed };
+        Assert.Contains("Scan the hardware", LaunchGuard.CanLaunchGame(game, null, HardwareProfile.Build(null)).Reason);
+        Assert.Contains("Scan the hardware", LaunchGuard.CanLaunchGame(game, null, null).Reason);
+    }
+
+    [Fact]
+    public void Hybrid_laptop_targets_the_dedicated_gpu()
+    {
+        var hw = HardwareTests.FullSpec();
+        hw.Gpus.Insert(0, new GpuInfo { Name = "AMD Radeon 780M Graphics", VendorId = 0x1002, DedicatedVideoMemory = 512L << 20, MaxFeatureLevel = "12_1", ShaderModel = "6.7", MeshShaderTier = 1 });
+        hw.Gpus.Add(new GpuInfo { Name = "Microsoft Basic Render Driver", IsSoftware = true });
+        var p = HardwareProfile.Build(hw);
+        Assert.True(p.HybridGraphics);
+        Assert.Equal("NVIDIA GeForce RTX 5060 Laptop GPU", p.TargetGpu!.Name);
+        Assert.Contains(p.Adjustments, a => a.Name == "Graphics card for XSEmu" && a.Automatic);
+    }
+
+    [Fact]
+    public void Weak_gpu_and_cpu_are_reported_as_limits()
+    {
+        var hw = HardwareTests.FullSpec();
+        hw.CpuCores = 4; hw.CpuThreads = 8; hw.HasAvx2 = false;
+        hw.Gpus[0].DedicatedVideoMemory = 4L << 30;
+        hw.Gpus[0].ShaderModel = "6.5"; hw.Gpus[0].MeshShaderTier = 0;
+        var p = HardwareProfile.Build(hw);
+        Assert.Equal(ProfileTier.Minimum, p.Tier);
+        Assert.Contains(p.Limits, l => l.Contains("8 GB the XSEmu Core"));
+        Assert.Contains(p.Limits, l => l.Contains("Shader Model 6.6"));
+        Assert.Contains(p.Limits, l => l.Contains("4 CPU cores"));
+        Assert.Contains(p.Limits, l => l.Contains("AVX2"));
     }
 }
