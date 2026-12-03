@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:io="using:System.IO"
+             x:Class="XboxPcX.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer Classes="page">
+    <StackPanel Margin="40,8,40,40">
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="h2" Text="Interface" />
+          <ToggleSwitch Content="Full-screen mode (F11)" IsChecked="{Binding Fullscreen}" />
+          <ToggleSwitch Content="Animations and transitions" IsChecked="{Binding Animations}" />
+          <ToggleSwitch Content="Xbox controller navigation" IsChecked="{Binding ControllerEnabled}" />
+          <ToggleSwitch Content="Show security warnings" IsChecked="{Binding ShowSecurityWarnings}" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Keyboard: Ctrl+1…8 switch sections, Tab moves focus, Enter selects, Esc leaves full screen. Controller: LB/RB switch sections, D-pad or left stick moves, A selects, B returns to the menu, View toggles full screen." />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="h2" Text="XSEmu" />
+          <ToggleSwitch Content="Check official releases when the app starts" IsChecked="{Binding CheckReleasesOnStart}" />
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="Cache GitHub answers for (minutes)" VerticalAlignment="Center" />
+            <NumericUpDown Value="{Binding CacheMinutes}" Minimum="1" Maximum="1440" Increment="5" Width="150" FormatString="0" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Official repository" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Classes="mono" Text="{Binding Repository}" VerticalAlignment="Center" />
+              <Button Classes="small" Content="Reset to zortos293/XSEmu" Command="{Binding ResetRepositoryCommand}" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Install folder for verified XSEmu releases" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Classes="mono" Text="{Binding InstallDir}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="700" />
+              <Button Classes="small" Content="Change" Command="{Binding ChooseInstallDirCommand}" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Download folder" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Classes="mono" Text="{Binding DownloadDir}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="700" />
+              <Button Classes="small" Content="Change" Command="{Binding ChooseDownloadDirCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="h2" Text="Game library folders" />
+            <Button Grid.Column="1" Classes="small" Content="Add folder" Command="{Binding AddLibraryFolderCommand}" />
+          </Grid>
+          <TextBlock Classes="muted" Text="None yet." IsVisible="{Binding !LibraryFolders.Count}" />
+          <ItemsControl ItemsSource="{Binding LibraryFolders}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                  <TextBlock Classes="mono" Text="{Binding}" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="small danger" Content="Remove"
+                          Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveLibraryFolderCommand}" CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Logging" />
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="Minimum log level" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding LogLevels}" SelectedItem="{Binding LogLevel}" MinWidth="160" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+            <TextBlock Classes="h2" Text="Backup and recovery" />
+            <Button Grid.Column="1" Classes="primary small" Content="Back up now" Command="{Binding BackupCommand}" />
+            <Button Grid.Column="2" Classes="small" Margin="10,0,0,0" Content="Open backups" Command="{Binding OpenBackupsCommand}" />
+            <Button Grid.Column="3" Classes="small danger" Margin="10,0,0,0" Content="Reset to defaults" Command="{Binding ResetDefaultsCommand}" />
+          </Grid>
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding SettingsFile, StringFormat='Settings: {0}. Every save keeps the previous good copy (.bak); a damaged file is restored from it automatically.'}" />
+          <ItemsControl ItemsSource="{Binding Backups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="io:FileInfo">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                  <TextBlock Classes="mono" Text="{Binding Name}" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="small" Content="Restore"
+                          Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RestoreCommand}" CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="About" />
+          <TextBlock Text="{Binding Version, StringFormat='PROJECT XBOX PC X {0}'}" FontWeight="Bold" />
+          <TextBlock TextWrapping="Wrap" Text="A Windows control centre for testing the Xbox Series X version of GTA VI on PC through the official XSEmu Core." />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Built with Avalonia UI (MIT), Vortice.Windows (MIT) and CommunityToolkit.Mvvm (MIT). XSEmu is GPL-3.0-or-later and is used only as a separate program. Not affiliated with Microsoft, Rockstar Games or the XSEmu project. Xbox is a trademark of Microsoft." />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="This app contains no game files, keys or firmware, and does not decrypt packages or bypass DRM." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

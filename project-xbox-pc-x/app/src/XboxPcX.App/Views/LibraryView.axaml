@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:s="using:XboxPcX.App.Services"
+             x:Class="XboxPcX.App.Views.LibraryView"
+             x:DataType="vm:LibraryViewModel">
+  <Grid ColumnDefinitions="*,440" Margin="40,8,40,24">
+    <DockPanel Grid.Column="0" Margin="0,0,24,0">
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,16">
+        <TextBox Watermark="Search by name, publisher or title ID" Text="{Binding Search}" />
+        <ComboBox Grid.Column="1" Margin="10,0,0,0" MinWidth="170" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" />
+        <Button Grid.Column="2" Margin="10,0,0,0" Content="Add folder" Command="{Binding AddFolderCommand}" />
+        <Button Grid.Column="3" Margin="10,0,0,0" Classes="primary" Content="Rescan" Command="{Binding RescanCommand}" IsEnabled="{Binding !IsScanning}" />
+      </Grid>
+      <TextBlock DockPanel.Dock="Top" Classes="muted small" Margin="0,0,0,10" Text="{Binding ResultText}" />
+      <Border DockPanel.Dock="Top" Classes="warning" IsVisible="{Binding !HasLibraryFolders}">
+        <TextBlock TextWrapping="Wrap" Text="No library folders yet. Add a folder that holds unpacked game folders (each with a MicrosoftGame.config). Encrypted .xvc packages are recognised but can't be used; this app never decrypts them." />
+      </Border>
+      <ListBox Classes="tiles" ItemsSource="{Binding Games}" SelectedItem="{Binding Selected}">
+        <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:GameCardViewModel">
+            <Border Width="200" Height="280" CornerRadius="10" ClipToBounds="True" Background="{StaticResource Surface2}">
+              <Grid RowDefinitions="*,Auto">
+                <Grid>
+                  <Border>
+                    <Border.Background>
+                      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                        <GradientStop Color="#145A16" Offset="0" />
+                        <GradientStop Color="#0B0C0D" Offset="1" />
+                      </LinearGradientBrush>
+                    </Border.Background>
+                    <TextBlock Text="{Binding Initials}" FontSize="54" FontWeight="Black" Foreground="#40FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <Image Source="{Binding CoverPath, Converter={x:Static s:PathToBitmapConverter.Instance}}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                  <Border Classes="badge" Margin="10" VerticalAlignment="Top" Background="{Binding Compat, Converter={x:Static s:StatusBrushConverter.Instance}}">
+                    <TextBlock Text="{Binding Compat, Converter={x:Static s:StatusTextConverter.Instance}}" />
+                  </Border>
+                </Grid>
+                <StackPanel Grid.Row="1" Margin="12,10" Spacing="3">
+                  <TextBlock Text="{Binding Name}" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Ellipse Width="7" Height="7" Fill="{Binding Status, Converter={x:Static s:StatusBrushConverter.Instance}}" />
+                    <TextBlock Classes="muted small" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+
+    <!-- Details -->
+    <Border Grid.Column="1" Classes="card" Margin="0" Padding="0" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="22" Spacing="14" DataContext="{Binding}">
+          <TextBlock Classes="h2" Margin="0" Text="{Binding Selected.Name, FallbackValue=''}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Border Classes="badge" Background="{Binding Selected.Compat, Converter={x:Static s:StatusBrushConverter.Instance}, FallbackValue=Gray}">
+              <TextBlock Text="{Binding Selected.Compat, Converter={x:Static s:StatusTextConverter.Instance}, FallbackValue=''}" />
+            </Border>
+            <Border Classes="badge" Background="{Binding Selected.Status, Converter={x:Static s:StatusBrushConverter.Instance}, FallbackValue=Gray}">
+              <TextBlock Text="{Binding Selected.StatusText, FallbackValue=''}" />
+            </Border>
+          </StackPanel>
+          <TextBlock TextWrapping="Wrap" Classes="muted" Text="{Binding Selected.Game.Description, FallbackValue='', TargetNullValue='No description in the package.'}" />
+
+          <Border Classes="inset">
+            <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" >
+              <Grid.Styles><Style Selector="TextBlock"><Setter Property="Margin" Value="0,3" /><Setter Property="TextWrapping" Value="Wrap" /></Style></Grid.Styles>
+              <TextBlock Classes="muted" Text="Publisher" />
+              <TextBlock Grid.Column="1" Text="{Binding Selected.Publisher, FallbackValue=''}" />
+              <TextBlock Grid.Row="1" Classes="muted" Text="Title ID" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Text="{Binding Selected.Game.TitleId, FallbackValue='', TargetNullValue='—'}" />
+              <TextBlock Grid.Row="2" Classes="muted" Text="Version" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Selected.Game.Version, FallbackValue='', TargetNullValue='—'}" />
+              <TextBlock Grid.Row="3" Classes="muted" Text="Folder" />
+              <TextBlock Grid.Row="3" Grid.Column="1" Classes="mono" Text="{Binding Selected.Game.Folder, FallbackValue='', TargetNullValue='—'}" />
+              <TextBlock Grid.Row="4" Classes="muted" Text="Executable" />
+              <TextBlock Grid.Row="4" Grid.Column="1" Classes="mono" Text="{Binding Selected.Game.ExecutablePath, FallbackValue='', TargetNullValue='—'}" />
+              <TextBlock Grid.Row="5" Classes="muted" Text="Status" />
+              <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Selected.Game.StatusDetail, FallbackValue=''}" />
+            </Grid>
+          </Border>
+
+          <TextBlock Classes="h3" Text="Launch options" />
+          <Border Classes="inset">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Classes="muted" Text="Runs with:" VerticalAlignment="Center" />
+                <TextBlock Text="XSEmu Core (official)" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Third-party runners are not offered. They are unverified and run game code with no sandbox." />
+              <CheckBox Content="Inspect the package with xsemu-core before launch" IsChecked="{Binding InspectBeforeLaunch}" />
+              <TextBox Watermark="Notes for this game" Text="{Binding GameNotes}" AcceptsReturn="True" Height="60" TextWrapping="Wrap" />
+              <Button Classes="small" Content="Save options" Command="{Binding SaveOptionsCommand}" />
+            </StackPanel>
+          </Border>
+
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Classes="primary" Content="Launch via XSEmu" Command="{Binding LaunchCommand}" IsEnabled="{Binding CanLaunch}" />
+            <Button Content="Inspect" Command="{Binding InspectCommand}" IsEnabled="{Binding CanInspect}" />
+            <Button Content="Open folder" Command="{Binding OpenFolderCommand}" IsEnabled="{Binding Selected.Game.Folder, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+          </StackPanel>
+          <TextBlock TextWrapping="Wrap" Classes="muted small" Text="{Binding LaunchReason}" />
+          <Border Classes="inset" IsVisible="{Binding InspectOutput, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <SelectableTextBlock Classes="mono" TextWrapping="Wrap" Text="{Binding InspectOutput}" />
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

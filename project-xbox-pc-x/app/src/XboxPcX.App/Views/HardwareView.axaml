@@ -1,0 +1,197 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:h="using:XboxPcX.Core.Hardware"
+             xmlns:s="using:XboxPcX.App.Services"
+             x:Class="XboxPcX.App.Views.HardwareView"
+             x:DataType="vm:HardwareViewModel">
+  <ScrollViewer Classes="page">
+    <StackPanel Margin="40,8,40,40">
+      <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,16">
+        <Button Classes="primary" Content="Scan hardware" Command="{Binding ScanCommand}" IsEnabled="{Binding !Hardware.IsScanning}" />
+        <Button Content="Export report" Command="{Binding ExportCommand}" IsEnabled="{Binding Hardware.Report, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <ProgressBar IsIndeterminate="True" Width="120" VerticalAlignment="Center" IsVisible="{Binding Hardware.IsScanning}" />
+        <TextBlock Classes="muted small" VerticalAlignment="Center" Text="{Binding Hardware.Report.CollectedAt, StringFormat='Scanned {0:yyyy-MM-dd HH:mm}', FallbackValue='Not scanned yet'}" />
+      </StackPanel>
+
+      <!-- Score -->
+      <Border Classes="card" IsVisible="{Binding Hardware.Score, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <DockPanel LastChildFill="True">
+          <StackPanel DockPanel.Dock="Left" Width="220" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="4">
+            <TextBlock Classes="label" Text="REQUIREMENT SCORE" HorizontalAlignment="Center" />
+            <TextBlock FontSize="64" FontWeight="Black" HorizontalAlignment="Center" Foreground="{StaticResource AccentBright}" Text="{Binding Hardware.Score.Score, FallbackValue=0}" />
+            <TextBlock Classes="muted" HorizontalAlignment="Center" Text="{Binding Hardware.Score.Max, StringFormat='out of {0}', FallbackValue=''}" />
+            <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Width="200" Text="{Binding Hardware.Score.Grade, FallbackValue=''}" />
+          </StackPanel>
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="How the score is calculated" />
+            <TextBlock TextWrapping="Wrap" Text="{Binding ScoreExplanation}" />
+            <ItemsControl ItemsSource="{Binding Hardware.Score.Criteria, FallbackValue={x:Null}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="h:ScoreCriterion">
+                  <Grid ColumnDefinitions="90,64,210,*" Margin="0,4">
+                    <Border Classes="badge" Background="{Binding State, Converter={x:Static s:StatusBrushConverter.Instance}}">
+                      <TextBlock Text="{Binding State, Converter={x:Static s:StatusTextConverter.Instance}}" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Classes="mono" VerticalAlignment="Center">
+                      <Run Text="{Binding Points}" /><Run Text="/" /><Run Text="{Binding MaxPoints}" />
+                    </TextBlock>
+                    <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding Name}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="3">
+                      <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" />
+                      <TextBlock Classes="muted small" TextWrapping="Wrap">
+                        <Run Text="Needs " /><Run Text="{Binding Requirement}" /><Run Text=" · source: " /><Run Text="{Binding Source}" />
+                      </TextBlock>
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Expected profile -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Your laptop: expected vs detected" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="You described an Acer Nitro V 16S with an RTX 5060 Laptop GPU, 32 GB RAM and Windows 11. This compares that with what Windows reports." />
+          <ItemsControl ItemsSource="{Binding Profile}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProfileCheck">
+                <Grid ColumnDefinitions="100,280,*,Auto" Margin="0,5">
+                  <TextBlock FontWeight="Bold" Text="{Binding Item}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Expected}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{Binding Detected}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <Border Grid.Column="3" Classes="badge" Background="{Binding State, Converter={x:Static s:StatusBrushConverter.Instance}}">
+                    <TextBlock Text="{Binding State, Converter={x:Static s:StatusTextConverter.Instance}}" />
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Grid ColumnDefinitions="*,*" Margin="-8,0" IsVisible="{Binding Hardware.Report, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <!-- CPU -->
+        <Border Grid.Column="0" Classes="card" Margin="8">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="CPU" />
+            <TextBlock FontSize="18" FontWeight="Bold" TextWrapping="Wrap" Text="{Binding Hardware.Report.CpuName, FallbackValue=''}" />
+            <TextBlock Classes="muted">
+              <Run Text="{Binding Hardware.Report.CpuCores, FallbackValue='?', TargetNullValue='?'}" /><Run Text=" cores · " />
+              <Run Text="{Binding Hardware.Report.CpuThreads, FallbackValue='?'}" /><Run Text=" threads · " />
+              <Run Text="{Binding Hardware.Report.CpuMaxMhz, FallbackValue='?', TargetNullValue='?'}" /><Run Text=" MHz" />
+            </TextBlock>
+            <ItemsControl ItemsSource="{Binding Hardware.Report.CpuFeatures, FallbackValue={x:Null}}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Border Classes="badge" Background="{StaticResource Surface3}" Margin="0,4,6,0"><TextBlock Text="{Binding}" /></Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <!-- System -->
+        <Border Grid.Column="1" Classes="card" Margin="8">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="SYSTEM" />
+            <TextBlock FontSize="18" FontWeight="Bold" TextWrapping="Wrap">
+              <Run Text="{Binding Hardware.Report.Manufacturer, FallbackValue=''}" /><Run Text=" " /><Run Text="{Binding Hardware.Report.Model, FallbackValue=''}" />
+            </TextBlock>
+            <TextBlock TextWrapping="Wrap" Text="{Binding Hardware.Report.OsName, FallbackValue=''}" />
+            <TextBlock Classes="muted" Text="{Binding Hardware.Report.WindowsDisplayVersion, StringFormat='Version {0}', FallbackValue='', TargetNullValue=''}" />
+            <TextBlock Text="{Binding Hardware.Report.InstalledRamGb, StringFormat='RAM: {0:0.0} GB installed', FallbackValue=''}" />
+            <TextBlock TextWrapping="Wrap" Text="{Binding Hardware.Report.DirectXSummary, FallbackValue=''}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- GPUs -->
+      <ItemsControl ItemsSource="{Binding Hardware.Report.Gpus, FallbackValue={x:Null}}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="h:GpuInfo">
+            <Border Classes="card">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="label" Text="GRAPHICS ADAPTER" />
+                <TextBlock FontSize="18" FontWeight="Bold" Text="{Binding Name}" />
+                <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                  <Grid.Styles><Style Selector="TextBlock"><Setter Property="Margin" Value="0,3" /></Style></Grid.Styles>
+                  <TextBlock Classes="muted" Text="Vendor" /><TextBlock Grid.Column="1" Text="{Binding Vendor}" />
+                  <TextBlock Grid.Row="1" Classes="muted" Text="Dedicated VRAM" /><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding VramGb, StringFormat='{}{0:0.0} GB'}" />
+                  <TextBlock Grid.Row="2" Classes="muted" Text="Driver" /><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DriverVersion, TargetNullValue='not detected'}" />
+                  <TextBlock Grid.Row="3" Classes="muted" Text="Max feature level" /><TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding MaxFeatureLevel, TargetNullValue='not queried'}" />
+                  <TextBlock Grid.Row="4" Classes="muted" Text="Shader Model" /><TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding ShaderModel, TargetNullValue='not queried'}" />
+                  <TextBlock Grid.Row="5" Classes="muted" Text="Mesh shader tier" /><TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding MeshShaderTier, TargetNullValue='not queried'}" />
+                  <TextBlock Grid.Row="6" Classes="muted" Text="Ray tracing tier" /><TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding RaytracingTier, TargetNullValue='not queried'}" />
+                  <TextBlock Grid.Row="7" Classes="muted" Text="GPU upload heaps / ReBAR" />
+                  <TextBlock Grid.Row="7" Grid.Column="1">
+                    <Run Text="{Binding GpuUploadHeaps, TargetNullValue='unknown'}" /><Run Text=" / " /><Run Text="{Binding ResizableBar, TargetNullValue='unknown'}" />
+                  </TextBlock>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Storage -->
+      <Border Classes="card" IsVisible="{Binding Hardware.Report, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="Storage" />
+          <ItemsControl ItemsSource="{Binding Hardware.Report.Drives, FallbackValue={x:Null}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="h:DriveReport">
+                <Grid ColumnDefinitions="140,*,200" Margin="0,4">
+                  <TextBlock FontWeight="Bold" Text="{Binding Name}" />
+                  <ProgressBar Grid.Column="1" Height="8" Minimum="0" Maximum="{Binding TotalGb}" Value="{Binding FreeGb}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                  <TextBlock Grid.Column="2" Classes="muted">
+                    <Run Text="{Binding FreeGb, StringFormat='{}{0:0} GB free of '}" /><Run Text="{Binding TotalGb, StringFormat='{}{0:0} GB'}" />
+                  </TextBlock>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Dependencies -->
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="Required dependencies" />
+          <ItemsControl ItemsSource="{Binding Hardware.Dependencies}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="h:DependencyResult">
+                <Border Classes="inset" Margin="0,0,0,8">
+                  <Grid ColumnDefinitions="90,*,Auto">
+                    <Border Classes="badge" Background="{Binding State, Converter={x:Static s:StatusBrushConverter.Instance}}" VerticalAlignment="Top">
+                      <TextBlock Text="{Binding State, Converter={x:Static s:StatusTextConverter.Instance}}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock FontWeight="Bold"><Run Text="{Binding Name}" /><Run Text="  " /><Run Classes="muted" Text="{Binding RequiredText}" Foreground="{StaticResource Muted}" FontWeight="Normal" /></TextBlock>
+                      <TextBlock TextWrapping="Wrap" Text="{Binding Detail}" />
+                      <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding Fix}" IsVisible="{Binding Fix, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="small" Content="Fix" VerticalAlignment="Center" IsVisible="{Binding FixUrl, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Command="{Binding $parent[UserControl].((vm:HardwareViewModel)DataContext).OpenFixCommand}" CommandParameter="{Binding}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="warning" IsVisible="{Binding Hardware.Report.ProbeErrors.Count, FallbackValue=False}">
+        <StackPanel Spacing="4">
+          <TextBlock FontWeight="Bold" Text="Some details couldn't be detected" />
+          <ItemsControl ItemsSource="{Binding Hardware.Report.ProbeErrors, FallbackValue={x:Null}}">
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

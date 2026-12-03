@@ -1,0 +1,130 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:XboxPcX.App.ViewModels"
+        xmlns:s="using:XboxPcX.App.Services"
+        x:Class="XboxPcX.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="PROJECT XBOX PC X"
+        Icon="/Assets/app.ico"
+        Width="1440" Height="900" MinWidth="1100" MinHeight="680"
+        WindowStartupLocation="CenterScreen">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+D1" Command="{Binding GoCommand}" CommandParameter="home" />
+    <KeyBinding Gesture="Ctrl+D2" Command="{Binding GoCommand}" CommandParameter="library" />
+    <KeyBinding Gesture="Ctrl+D3" Command="{Binding GoCommand}" CommandParameter="xsemu" />
+    <KeyBinding Gesture="Ctrl+D4" Command="{Binding GoCommand}" CommandParameter="gta" />
+    <KeyBinding Gesture="Ctrl+D5" Command="{Binding GoCommand}" CommandParameter="hardware" />
+    <KeyBinding Gesture="Ctrl+D6" Command="{Binding GoCommand}" CommandParameter="downloads" />
+    <KeyBinding Gesture="Ctrl+D7" Command="{Binding GoCommand}" CommandParameter="diagnostics" />
+    <KeyBinding Gesture="Ctrl+D8" Command="{Binding GoCommand}" CommandParameter="settings" />
+  </Window.KeyBindings>
+
+  <Grid x:Name="Root">
+    <Grid ColumnDefinitions="272,*">
+      <!-- Navigation rail -->
+      <Border Grid.Column="0" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="22,26,16,26" Spacing="12">
+            <Image Source="/Assets/logo.png" Width="40" Height="40" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="PROJECT XBOX PC X" FontWeight="Bold" FontSize="15" />
+              <TextBlock Text="{Binding Version}" Classes="muted small" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Margin="22,10,16,20" Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Ellipse Width="8" Height="8" Fill="{Binding ControllerConnected, Converter={x:Static s:StatusBrushConverter.Instance}}" />
+              <TextBlock Classes="muted small" Text="{Binding ControllerText}" />
+            </StackPanel>
+            <TextBlock Classes="muted small" Text="LB/RB sections · A select · B back · F11 fullscreen" TextWrapping="Wrap" />
+          </StackPanel>
+          <ListBox x:Name="Nav" Classes="nav" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:NavItem">
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                  <PathIcon Data="{Binding Icon}" Width="18" Height="18" Foreground="{StaticResource Muted}" />
+                  <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- Content -->
+      <DockPanel Grid.Column="1">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="40,28,40,12">
+          <StackPanel>
+            <TextBlock Classes="h1" Text="{Binding CurrentPage.Title, FallbackValue=''}" />
+            <TextBlock Classes="muted" Margin="0,4,0,0" Text="{Binding CurrentPage.Subtitle, FallbackValue=''}" />
+          </StackPanel>
+          <TextBlock Grid.Column="1" Text="{Binding Clock}" FontSize="22" FontWeight="Light" VerticalAlignment="Top" />
+        </Grid>
+        <Border DockPanel.Dock="Top" Classes="warning" Margin="40,0,40,8" IsVisible="{Binding Banner, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding Banner}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="small" Content="Dismiss" Command="{Binding DismissBannerCommand}" Margin="12,0,0,0" />
+          </Grid>
+        </Border>
+        <TransitioningContentControl x:Name="Pages" Content="{Binding CurrentPage}" />
+      </DockPanel>
+    </Grid>
+
+    <!-- Toasts -->
+    <ItemsControl ItemsSource="{Binding Toasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24" Width="400">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:Toast">
+          <Border Background="{StaticResource Surface2}" BorderBrush="{Binding Accent}" BorderThickness="4,0,0,0" CornerRadius="8" Padding="16,12" Margin="0,8,0,0" BoxShadow="0 8 24 0 #80000000">
+            <Border.Styles>
+              <Style Selector="Border">
+                <Style.Animations>
+                  <Animation Duration="0:0:0.25" Easing="CubicEaseOut">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="TranslateTransform.X" Value="40" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="TranslateTransform.X" Value="0" /></KeyFrame>
+                  </Animation>
+                </Style.Animations>
+              </Style>
+            </Border.Styles>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="3">
+                <TextBlock Text="{Binding Title}" FontWeight="Bold" />
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Classes="muted small" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="link small" Content="✕" VerticalAlignment="Top"
+                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).DismissToastCommand}" CommandParameter="{Binding}" />
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Confirmation dialog -->
+    <Grid IsVisible="{Binding DialogVisible}" Background="#B0000000">
+      <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="28" MaxWidth="620"
+              HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 20 60 0 #A0000000">
+        <StackPanel Spacing="18">
+          <TextBlock Classes="h2" Text="{Binding DialogTitle}" Margin="0" />
+          <TextBlock Text="{Binding DialogMessage}" TextWrapping="Wrap" LineHeight="22" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+            <Button x:Name="DialogCancelButton" Content="Cancel" Command="{Binding DialogCancelCommand}" />
+            <Button x:Name="DialogConfirmButton" Classes="primary" Classes.danger="{Binding DialogDanger}" Content="{Binding DialogConfirmText}" Command="{Binding DialogConfirmCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Loading screen -->
+    <Grid x:Name="Splash" Background="{StaticResource Bg}" IsVisible="{Binding IsLoading}">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="22">
+        <Grid Width="140" Height="140" HorizontalAlignment="Center">
+          <Image Source="/Assets/logo.png" Width="96" Height="96" />
+          <Arc Classes="spinner" Width="140" Height="140" StartAngle="0" SweepAngle="80" Stroke="{StaticResource AccentBright}" StrokeThickness="4" StrokeLineCap="Round" />
+        </Grid>
+        <TextBlock Text="PROJECT XBOX PC X" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center" LetterSpacing="2" />
+        <TextBlock Text="{Binding Version, StringFormat='Version {0}  ·  The Next Generation'}" Classes="muted" HorizontalAlignment="Center" />
+        <ProgressBar Width="420" Height="4" Minimum="0" Maximum="100" Value="{Binding LoadingProgress}" />
+        <TextBlock Text="{Binding LoadingText}" Classes="muted" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>

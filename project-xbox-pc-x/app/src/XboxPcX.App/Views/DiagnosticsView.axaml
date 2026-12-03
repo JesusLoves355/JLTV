@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:i="using:XboxPcX.Core.Infrastructure"
+             xmlns:io="using:System.IO"
+             xmlns:s="using:XboxPcX.App.Services"
+             x:Class="XboxPcX.App.Views.DiagnosticsView"
+             x:DataType="vm:DiagnosticsViewModel">
+  <ScrollViewer Classes="page">
+    <StackPanel Margin="40,8,40,40">
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+              <TextBlock Classes="h2" Text="Self-test" />
+              <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Top">
+              <Button Classes="primary" Content="Run self-test" Command="{Binding RunSelfTestCommand}" IsEnabled="{Binding !IsTesting}" />
+              <Button Content="Export diagnostic bundle" Command="{Binding ExportBundleCommand}" />
+            </StackPanel>
+          </Grid>
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsTesting}" />
+          <ItemsControl ItemsSource="{Binding Results}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SelfTestResult">
+                <Grid ColumnDefinitions="100,240,*" Margin="0,4">
+                  <Border Classes="badge" Background="{Binding State, Converter={x:Static s:StatusBrushConverter.Instance}}">
+                    <TextBlock Text="{Binding State, Converter={x:Static s:StatusTextConverter.Instance}}" />
+                  </Border>
+                  <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding Name}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{Binding Detail}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+            <TextBlock Classes="h2" Text="Live log" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding LevelFilters}" SelectedItem="{Binding LevelFilter}" MinWidth="140" />
+            <Button Grid.Column="2" Margin="10,0,0,0" Content="Open logs folder" Command="{Binding OpenLogsCommand}" />
+            <Button Grid.Column="3" Margin="10,0,0,0" Content="Open data folder" Command="{Binding OpenDataCommand}" />
+          </Grid>
+          <TextBlock Classes="muted small mono" Text="{Binding LogFolder, StringFormat='Structured JSON-lines logs: {0}'}" />
+          <Border Classes="inset" Height="340">
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Logs}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="i:LogEntry">
+                    <Grid ColumnDefinitions="70,80,110,*" Margin="0,1">
+                      <TextBlock Classes="mono muted" Text="{Binding TimeText}" />
+                      <TextBlock Grid.Column="1" Classes="mono" FontWeight="Bold" Text="{Binding LevelText}" Foreground="{Binding Level, Converter={x:Static s:StatusBrushConverter.Instance}}" />
+                      <TextBlock Grid.Column="2" Classes="mono muted" Text="{Binding Source}" TextTrimming="CharacterEllipsis" />
+                      <SelectableTextBlock Grid.Column="3" Classes="mono" Text="{Binding Message}" TextWrapping="Wrap" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Crash reports" />
+          <TextBlock Classes="muted" Text="No crash reports. Unhandled errors are written here automatically." IsVisible="{Binding !Crashes.Count}" />
+          <ItemsControl ItemsSource="{Binding Crashes}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="io:FileInfo">
+                <Button Classes="link" HorizontalAlignment="Left" Content="{Binding Name}"
+                        Command="{Binding $parent[UserControl].((vm:DiagnosticsViewModel)DataContext).ViewCrashCommand}" CommandParameter="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="inset" IsVisible="{Binding CrashText, Converter={x:Static ObjectConverters.IsNotNull}}" MaxHeight="400">
+            <ScrollViewer><SelectableTextBlock Classes="mono" TextWrapping="Wrap" Text="{Binding CrashText}" /></ScrollViewer>
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

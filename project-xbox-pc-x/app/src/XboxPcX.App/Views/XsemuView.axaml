@@ -1,0 +1,176 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:x2="using:XboxPcX.Core.XSEmu"
+             xmlns:s="using:XboxPcX.App.Services"
+             x:Class="XboxPcX.App.Views.XsemuView"
+             x:DataType="vm:XsemuViewModel">
+  <ScrollViewer Classes="page">
+    <StackPanel Margin="40,8,40,40">
+      <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,16">
+        <Button Classes="primary" Content="Check GitHub now" Command="{Binding RefreshCommand}" IsEnabled="{Binding !Xsemu.IsRefreshing}" />
+        <Button Content="{Binding Repository, StringFormat='github.com/{0}'}" Command="{Binding OpenRepoCommand}" />
+        <ProgressBar IsIndeterminate="True" Width="120" IsVisible="{Binding Xsemu.IsRefreshing}" VerticalAlignment="Center" />
+        <TextBlock Classes="muted small" VerticalAlignment="Center" Text="{Binding Xsemu.LastChecked, StringFormat='Last checked {0:yyyy-MM-dd HH:mm}', TargetNullValue='Not checked yet'}" />
+      </StackPanel>
+
+      <Border Classes="error" IsVisible="{Binding Xsemu.LastError, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock TextWrapping="Wrap" Text="{Binding Xsemu.LastError}" />
+      </Border>
+      <Border Classes="warning" IsVisible="{Binding Xsemu.OfflineWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock TextWrapping="Wrap" Text="{Binding Xsemu.OfflineWarning}" />
+      </Border>
+      <Border Classes="warning" IsVisible="{Binding Xsemu.RunnerFolders.Count}">
+        <TextBlock TextWrapping="Wrap" Text="Third-party runner folders were found on this PC. PROJECT XBOX PC X never runs them. They are unverified programs that run game code with no sandbox." />
+      </Border>
+
+      <!-- Version summary -->
+      <Grid ColumnDefinitions="*,*,*" Margin="-8,0">
+        <Border Grid.Column="0" Classes="card" Margin="8">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="INSTALLED" />
+            <TextBlock FontSize="22" FontWeight="Bold" Text="{Binding Xsemu.InstalledText}" TextWrapping="Wrap" />
+            <TextBlock Classes="muted small" Text="Only installs made from a checksum-verified zip count as verified." TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1" Classes="card" Margin="8">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="LATEST OFFICIAL RELEASE" />
+            <TextBlock FontSize="22" FontWeight="Bold" Text="{Binding Xsemu.LatestText}" TextWrapping="Wrap" />
+            <TextBlock Classes="small" Foreground="{StaticResource AccentBright}" Text="Update available" IsVisible="{Binding Xsemu.UpdateAvailable}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card" Margin="8">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="XSEMU CORE (RUNS GAMES)" />
+            <TextBlock FontSize="22" FontWeight="Bold" Text="{Binding Xsemu.CoreText}" TextWrapping="Wrap" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Detected from the release manifest (a &quot;core&quot; entry) and from xsemu-core.exe in verified installs." />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Installed components -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="h2" Text="Installed components" />
+          <TextBlock Classes="muted" Text="No XSEmu install yet. Download the launcher zip from a release below, then install it from Downloads." IsVisible="{Binding Xsemu.ActiveInstall, Converter={x:Static ObjectConverters.IsNull}}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" IsVisible="{Binding Xsemu.ActiveInstall, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Grid.Styles><Style Selector="TextBlock"><Setter Property="Margin" Value="0,4" /><Setter Property="TextWrapping" Value="Wrap" /></Style></Grid.Styles>
+            <TextBlock Classes="muted" Text="Folder" />
+            <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Xsemu.ActiveInstall.Folder, FallbackValue=''}" />
+            <TextBlock Grid.Row="1" Classes="muted" Text="XSEmuLauncher.exe" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Text="{Binding Xsemu.ActiveInstall.LauncherExe, FallbackValue='', TargetNullValue='not found'}" />
+            <TextBlock Grid.Row="2" Classes="muted" Text="xsemu-core.exe" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Classes="mono" Text="{Binding Xsemu.ActiveInstall.CoreExe, FallbackValue='', TargetNullValue='not included in this release'}" />
+            <TextBlock Grid.Row="3" Classes="muted" Text="VC++ runtime installer" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Classes="mono" Text="{Binding Xsemu.ActiveInstall.VcRedist, FallbackValue='', TargetNullValue='not included'}" />
+            <TextBlock Grid.Row="4" Classes="muted" Text="Integrity" />
+            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding IntegrityText}" Foreground="{Binding IntegrityOk, Converter={x:Static s:StatusBrushConverter.Instance}}" />
+          </Grid>
+          <WrapPanel IsVisible="{Binding Xsemu.ActiveInstall, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <WrapPanel.Styles><Style Selector="Button"><Setter Property="Margin" Value="0,0,10,8" /></Style></WrapPanel.Styles>
+            <Button Content="Verify integrity" Command="{Binding VerifyIntegrityCommand}" />
+            <Button Classes="primary" Content="Open XSEmu launcher" Command="{Binding OpenLauncherCommand}" IsEnabled="{Binding CanOpenLauncher}" />
+            <Button Content="Open folder" Command="{Binding OpenInstallFolderCommand}" />
+            <Button Classes="danger" Content="Remove install" Command="{Binding UninstallCommand}" />
+          </WrapPanel>
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding OpenLauncherReason}" IsVisible="{Binding Xsemu.ActiveInstall, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Releases -->
+      <Border Classes="card">
+        <DockPanel LastChildFill="True">
+          <StackPanel DockPanel.Dock="Left" Width="260">
+            <TextBlock Classes="h2" Text="Official releases" />
+            <ListBox Classes="plain" ItemsSource="{Binding Xsemu.Releases}" SelectedItem="{Binding SelectedRelease}" MaxHeight="520">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="x2:GitHubRelease">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Tag}" FontWeight="Bold" />
+                    <TextBlock Classes="muted small" Text="{Binding PublishedText}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Classes="muted small" TextWrapping="Wrap" Text="No releases loaded. Press Check GitHub now." IsVisible="{Binding !Xsemu.Releases.Count}" />
+          </StackPanel>
+          <StackPanel Margin="24,0,0,0" Spacing="12" IsVisible="{Binding SelectedRelease, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="h2" Text="{Binding SelectedRelease.DisplayName, FallbackValue=''}" />
+              <Button Grid.Column="1" Classes="small" Content="Release page" Command="{Binding OpenReleasePageCommand}" />
+            </Grid>
+            <TextBlock Classes="h3" Text="Assets" />
+            <ItemsControl ItemsSource="{Binding SelectedRelease.Assets, FallbackValue={x:Null}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x2:GitHubAsset">
+                  <Border Classes="inset" Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="3">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                        <TextBlock Classes="muted small" Text="{Binding SizeText}" />
+                        <SelectableTextBlock Classes="mono muted" Text="{Binding Sha256, StringFormat='SHA-256 (GitHub): {0}', TargetNullValue='No SHA-256 published: cannot be downloaded'}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <Button Grid.Column="1" Classes="primary small" Content="Download &amp; verify" VerticalAlignment="Center"
+                              Command="{Binding $parent[UserControl].((vm:XsemuViewModel)DataContext).DownloadCommand}" CommandParameter="{Binding}"
+                              IsEnabled="{Binding Sha256, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="h3" Text="Release notes" />
+            <Border Classes="inset">
+              <SelectableTextBlock TextWrapping="Wrap" Text="{Binding ReleaseNotes}" />
+            </Border>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Core tracker -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="h2" Text="New XSEmu Core: development tracker" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Read from docs/core/ARCHITECTURE.md and the commit history of core/ in the official repository. Built phases come from the project's own &quot;as built&quot; sections. Nothing here is our estimate." />
+          <Border Classes="inset" IsVisible="{Binding Xsemu.CoreStatus, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <SelectableTextBlock TextWrapping="Wrap" Text="{Binding Xsemu.CoreStatus.StatusLine, FallbackValue='', TargetNullValue='No status line found.'}" />
+          </Border>
+          <TextBlock Classes="h3" Text="Built phases" />
+          <ItemsControl ItemsSource="{Binding Xsemu.CoreStatus.BuiltPhases, FallbackValue={x:Null}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x2:CorePhase">
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,3">
+                  <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBright}" />
+                  <TextBlock Text="{Binding Title}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="h3" Text="Recent Core commits" />
+          <ItemsControl ItemsSource="{Binding Xsemu.CoreStatus.RecentCoreCommits, FallbackValue={x:Null}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x2:GitHubCommit">
+                <Button Classes="link" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Command="{Binding $parent[UserControl].((vm:XsemuViewModel)DataContext).OpenCommitCommand}" CommandParameter="{Binding}">
+                  <Grid ColumnDefinitions="80,140,*">
+                    <TextBlock Classes="mono" Text="{Binding ShortSha}" />
+                    <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding DateText}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding Title}" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="Licence and sources" />
+          <TextBlock TextWrapping="Wrap" Text="XSEmu is free software under the GNU GPL-3.0-or-later. PROJECT XBOX PC X does not contain XSEmu code: it downloads official release files from GitHub and runs them as separate programs, which the GPL allows without changing this app's licence. XSEmu's source is at the repository linked above." />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Blocked sources: xsemu.org (its download didn't match GitHub on 2026-12-03), git.gtahub.st, files.zortos.me and other runner mirrors." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

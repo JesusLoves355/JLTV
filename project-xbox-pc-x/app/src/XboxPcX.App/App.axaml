@@ -1,0 +1,51 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:v="using:XboxPcX.App.Views"
+             x:Class="XboxPcX.App.App"
+             RequestedThemeVariant="Dark">
+  <Application.DataTemplates>
+    <DataTemplate DataType="vm:HomeViewModel"><v:HomeView /></DataTemplate>
+    <DataTemplate DataType="vm:LibraryViewModel"><v:LibraryView /></DataTemplate>
+    <DataTemplate DataType="vm:XsemuViewModel"><v:XsemuView /></DataTemplate>
+    <DataTemplate DataType="vm:GtaViewModel"><v:GtaView /></DataTemplate>
+    <DataTemplate DataType="vm:HardwareViewModel"><v:HardwareView /></DataTemplate>
+    <DataTemplate DataType="vm:DownloadsViewModel"><v:DownloadsView /></DataTemplate>
+    <DataTemplate DataType="vm:DiagnosticsViewModel"><v:DiagnosticsView /></DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
+  </Application.DataTemplates>
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="SystemAccentColorBrush" Color="#107C10" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <Color x:Key="SystemAccentColor">#107C10</Color>
+      <Color x:Key="SystemAccentColorLight1">#2A9A2A</Color>
+      <Color x:Key="SystemAccentColorLight2">#3DCC4A</Color>
+      <Color x:Key="SystemAccentColorDark1">#0B5E0B</Color>
+      <SolidColorBrush x:Key="Bg" Color="#0B0C0D" />
+      <SolidColorBrush x:Key="Surface" Color="#151719" />
+      <SolidColorBrush x:Key="Surface2" Color="#1D2023" />
+      <SolidColorBrush x:Key="Surface3" Color="#262A2E" />
+      <SolidColorBrush x:Key="Line" Color="#2C3136" />
+      <SolidColorBrush x:Key="Text" Color="#EDEFF1" />
+      <SolidColorBrush x:Key="Muted" Color="#9AA3AB" />
+      <SolidColorBrush x:Key="Accent" Color="#107C10" />
+      <SolidColorBrush x:Key="AccentBright" Color="#3DCC4A" />
+      <SolidColorBrush x:Key="Danger" Color="#E5484D" />
+      <SolidColorBrush x:Key="Warn" Color="#F5A524" />
+      <LinearGradientBrush x:Key="HeroGradient" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#0F3D12" Offset="0" />
+        <GradientStop Color="#151719" Offset="0.65" />
+      </LinearGradientBrush>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://ProjectXboxPcX/Styles/Theme.axaml" />
+  </Application.Styles>
+</Application>

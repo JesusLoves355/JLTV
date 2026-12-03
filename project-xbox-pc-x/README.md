@@ -13,10 +13,29 @@ X|S → Windows translation layer (GPL-3.0-or-later, https://github.com/zortos29
 | Our hardware | RTX 5060 Laptop (8 GB) + 32 GB RAM: fits the new Core's 8 GB / 16 GB design target |
 | Blocker | Software: waiting for the new XSEmu Core release |
 
+## The app (v0.5)
+
+`app/` is **PROJECT XBOX PC X**, a Windows desktop app (.NET 8 + Avalonia). It covers XSEmu releases, the Core
+tracker, GTA VI compatibility, hardware checks, the game library, downloads, diagnostics and settings.
+See `CHANGELOG.md`.
+
+- **Run:** `ProjectXboxPcX.exe` from the release zip. It is self-contained, so nothing else needs installing.
+- **Build:** install the .NET 8 SDK, then:
+
+```powershell
+cd project-xbox-pc-x\app
+dotnet test
+dotnet publish src\XboxPcX.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
+
+- **Data:** stored in `%LOCALAPPDATA%\ProjectXboxPcX` (settings, logs, crashes, backups).
+- **Controller:** LB/RB switch sections, A selects, B goes back.
+
 ## What's here
 
 | Path | What |
 |---|---|
+| `app/` | The Windows desktop app (source and tests) |
 | `docs/XSEMU_TRACKING.md` | Release tracker, GTA VI compatibility, repo/licence/architecture review, security review, what we can legally use |
 | `docs/HARDWARE.md` | Our laptop against XSEmu's requirements |
 | `tools/verify_release.py` | Downloads an XSEmu GitHub release asset and checks its SHA-256 against GitHub's digest, the release manifest and our pin. Never runs anything. |

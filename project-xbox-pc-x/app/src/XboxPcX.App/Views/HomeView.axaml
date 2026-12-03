@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:s="using:XboxPcX.App.Services"
+             x:Class="XboxPcX.App.Views.HomeView"
+             x:DataType="vm:HomeViewModel">
+  <ScrollViewer Classes="page">
+    <StackPanel Margin="40,8,40,40">
+      <!-- Hero -->
+      <Border Classes="card" Background="{StaticResource HeroGradient}" Padding="32">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="label" Text="OBJECTIVE" />
+            <TextBlock Text="Grand Theft Auto VI · Xbox Series X version · on Windows" FontSize="26" FontWeight="Bold" TextWrapping="Wrap" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left" Text="{Binding GtaReason}" />
+            <TextBlock TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left" Margin="0,6,0,0" Text="{Binding NextStep}" />
+            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,12,0,0">
+              <Button Classes="primary" Content="GTA VI Compatibility Center" Command="{Binding Shell.GoCommand}" CommandParameter="gta" />
+              <Button Content="Check XSEmu releases" Command="{Binding CheckReleasesCommand}" IsEnabled="{Binding !Xsemu.IsRefreshing}" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8" Margin="24,0,0,0">
+            <TextBlock Classes="label" Text="GTA VI STATUS" HorizontalAlignment="Right" />
+            <Border Classes="badge large" HorizontalAlignment="Right" Background="{Binding GtaStatus, Converter={x:Static s:StatusBrushConverter.Instance}}">
+              <TextBlock Text="{Binding GtaStatus, Converter={x:Static s:StatusTextConverter.Instance}}" />
+            </Border>
+            <TextBlock Classes="label" Text="XSEMU CORE" HorizontalAlignment="Right" Margin="0,8,0,0" />
+            <Border Classes="badge" HorizontalAlignment="Right" Background="{Binding CoreStatus, Converter={x:Static s:StatusBrushConverter.Instance}}">
+              <TextBlock Text="{Binding CoreStatus, Converter={x:Static s:StatusTextConverter.Instance}}" />
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Tiles -->
+      <Grid ColumnDefinitions="*,*,*,*" Margin="-8,0">
+        <Button Grid.Column="0" Margin="8" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" Command="{Binding Shell.GoCommand}" CommandParameter="xsemu">
+          <Border Classes="card" Margin="0" Height="150">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="XSEMU" />
+              <TextBlock FontSize="22" FontWeight="Bold" Text="{Binding Xsemu.LatestText}" TextWrapping="Wrap" />
+              <TextBlock Classes="muted small" Text="{Binding Xsemu.CoreText, StringFormat='Core: {0}'}" TextWrapping="Wrap" />
+              <TextBlock Classes="muted small" Text="{Binding Xsemu.InstalledText, StringFormat='Installed: {0}'}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </Button>
+        <Button Grid.Column="1" Margin="8" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" Command="{Binding Shell.GoCommand}" CommandParameter="hardware">
+          <Border Classes="card" Margin="0" Height="150">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="HARDWARE REQUIREMENT SCORE" />
+              <TextBlock Classes="big" Text="{Binding ScoreText}" />
+              <TextBlock Classes="muted small" Text="{Binding ScoreGrade}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </Button>
+        <Button Grid.Column="2" Margin="8" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" Command="{Binding Shell.GoCommand}" CommandParameter="library">
+          <Border Classes="card" Margin="0" Height="150">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="GAME LIBRARY" />
+              <TextBlock Classes="big" Text="{Binding InstalledGames}" />
+              <TextBlock Classes="muted small" Text="unpacked packages found" />
+            </StackPanel>
+          </Border>
+        </Button>
+        <Button Grid.Column="3" Margin="8" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" Command="{Binding Shell.GoCommand}" CommandParameter="downloads">
+          <Border Classes="card" Margin="0" Height="150">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="DOWNLOADS" />
+              <TextBlock Classes="big" Text="{Binding ActiveDownloads}" />
+              <TextBlock Classes="muted small" Text="{Binding LastCheckedText, StringFormat='active · last release check {0}'}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </Button>
+      </Grid>
+
+      <Border Classes="error" IsVisible="{Binding Xsemu.LastError, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock TextWrapping="Wrap" Text="{Binding Xsemu.LastError, StringFormat='XSEmu release check failed: {0}'}" />
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="Safety rules this app enforces" />
+          <TextBlock TextWrapping="Wrap" Text="• Downloads come only from official XSEmu releases on GitHub and are kept only if their SHA-256 matches. xsemu.org and runner mirrors are blocked." />
+          <TextBlock TextWrapping="Wrap" Text="• Third-party runners are never downloaded, built or started. Games launch only through the official XSEmu Core." />
+          <TextBlock TextWrapping="Wrap" Text="• Every XSEmu executable is re-hashed before it starts, and you confirm each launch." />
+          <TextBlock TextWrapping="Wrap" Text="• PLAYABLE needs an evidence-backed test report. No status is ever guessed." />
+          <TextBlock TextWrapping="Wrap" Classes="muted" Text="• This app does not include, download or decrypt game files, keys or firmware. Use only a legally obtained copy." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,181 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:c="using:XboxPcX.Core.Compat"
+             xmlns:s="using:XboxPcX.App.Services"
+             x:Class="XboxPcX.App.Views.GtaView"
+             x:DataType="vm:GtaViewModel">
+  <ScrollViewer Classes="page">
+    <StackPanel Margin="40,8,40,40">
+      <!-- Overall -->
+      <Border Classes="card" Background="{StaticResource HeroGradient}" Padding="32">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="label" Text="OVERALL COMPATIBILITY" />
+            <TextBlock Text="Grand Theft Auto VI · Xbox Series X|S" FontSize="26" FontWeight="Bold" />
+            <TextBlock Classes="muted small" Text="{Binding TitleId, StringFormat='Title ID {0} (from the old XSEmu Core, unverified)'}" />
+            <TextBlock TextWrapping="Wrap" MaxWidth="780" HorizontalAlignment="Left" Text="{Binding Summary.OverallReason, FallbackValue=''}" Margin="0,8,0,0" />
+          </StackPanel>
+          <Border Grid.Column="1" Classes="badge large" VerticalAlignment="Center" Background="{Binding Summary.Overall, Converter={x:Static s:StatusBrushConverter.Instance}, FallbackValue=Gray}">
+            <TextBlock Text="{Binding Summary.Overall, Converter={x:Static s:StatusTextConverter.Instance}, FallbackValue=''}" />
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- Key facts -->
+      <Grid ColumnDefinitions="*,*" Margin="-8,0">
+        <Border Grid.Column="0" Classes="card" Margin="8">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="label" Text="CAN THE XSEMU CORE RUN GAMES?" />
+            <Border Classes="badge" Background="{Binding Summary.CoreStatus, Converter={x:Static s:StatusBrushConverter.Instance}, FallbackValue=Gray}">
+              <TextBlock Text="{Binding Summary.CoreStatus, Converter={x:Static s:StatusTextConverter.Instance}, FallbackValue=''}" />
+            </Border>
+            <TextBlock TextWrapping="Wrap" Classes="muted" Text="{Binding Summary.CoreReason, FallbackValue=''}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1" Classes="card" Margin="8">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="label" Text="HAS GTA VI BEEN TESTED ON THIS PC?" />
+            <TextBlock FontSize="22" FontWeight="Bold" Text="{Binding TestedText}" />
+            <TextBlock TextWrapping="Wrap" Classes="muted" Text="Only test reports filed below count. Upstream results are listed under Known problems, with their sources." />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Requirements -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Graphics, memory, CPU and GPU" />
+          <ItemsControl ItemsSource="{Binding Summary.Requirements, FallbackValue={x:Null}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="c:StatusLine">
+                <Border Classes="inset" Margin="0,0,0,8">
+                  <Grid ColumnDefinitions="120,*,Auto">
+                    <TextBlock Text="{Binding Area}" FontWeight="Bold" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="3">
+                      <TextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                      <TextBlock Classes="muted small" Text="{Binding Detail}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Border Grid.Column="2" Classes="badge" Background="{Binding State, Converter={x:Static s:StatusBrushConverter.Instance}}">
+                      <TextBlock Text="{Binding State, Converter={x:Static s:StatusTextConverter.Instance}}" />
+                    </Border>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Hardware meeting the requirements doesn't mean the game runs. These checks compare your PC with XSEmu's published needs; they are not performance estimates." />
+        </StackPanel>
+      </Border>
+
+      <!-- Test results -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="h2" Text="Latest verified test results" />
+            <Button Grid.Column="1" Classes="primary" Content="Add test report" Command="{Binding ShowFormCommand}" IsVisible="{Binding !FormVisible}" />
+          </Grid>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="No test reports yet. GTA VI has not been tested on this PC." IsVisible="{Binding !Reports.Count}" />
+
+          <!-- Form -->
+          <Border Classes="inset" IsVisible="{Binding FormVisible}">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="h3" Text="New test report" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Record what actually happened. PLAYABLE needs a checksum-verified XSEmu install with a Core, attached evidence and notes. Only runs with the official XSEmu Core are accepted." />
+              <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <Grid.Styles><Style Selector="TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="0,6" /></Style></Grid.Styles>
+                <TextBlock Text="Result" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Levels}" SelectedItem="{Binding NewLevel}" MinWidth="220" Margin="0,4" />
+                <TextBlock Grid.Row="1" Text="XSEmu version" />
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding NewXsemuVersion}" Watermark="e.g. v0.5.0" Margin="0,4" />
+                <TextBlock Grid.Row="2" Text="Verified install" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding InstallVerifiedText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="3" Text="Average FPS" />
+                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding NewFps}" Watermark="from the XSEmu F3 overlay (optional)" Margin="0,4" />
+                <TextBlock Grid.Row="4" Text="Evidence" />
+                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,4">
+                  <Button Classes="small" Content="Choose screenshot/video" Command="{Binding PickEvidenceCommand}" />
+                  <TextBlock Classes="muted small mono" Text="{Binding NewEvidence, TargetNullValue='none'}" TextTrimming="CharacterEllipsis" MaxWidth="420" />
+                </StackPanel>
+                <TextBlock Grid.Row="5" Text="Notes" VerticalAlignment="Top" />
+                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding NewNotes}" AcceptsReturn="True" Height="90" TextWrapping="Wrap" Watermark="What did you see? How far did you get? Crashes, visual problems…" Margin="0,4" />
+                <CheckBox Grid.Row="6" Grid.Column="1" Content="I ran it with the official XSEmu Core, not a third-party runner" IsChecked="{Binding ConfirmedCore}" />
+              </Grid>
+              <TextBlock Foreground="{StaticResource Danger}" TextWrapping="Wrap" Text="{Binding FormErrors}" IsVisible="{Binding FormErrors, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button Classes="primary" Content="Save report" Command="{Binding SubmitReportCommand}" />
+                <Button Content="Cancel" Command="{Binding HideFormCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <ItemsControl ItemsSource="{Binding Reports}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="c:TestReport">
+                <Border Classes="inset" Margin="0,0,0,8">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Border Classes="badge" Background="{Binding Status, Converter={x:Static s:StatusBrushConverter.Instance}}" VerticalAlignment="Top">
+                      <TextBlock Text="{Binding Status, Converter={x:Static s:StatusTextConverter.Instance}}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="14,0" Spacing="3">
+                      <TextBlock FontWeight="Bold" Text="{Binding LevelText}" />
+                      <TextBlock Classes="muted small" Text="{Binding Date, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" />
+                      <TextBlock Classes="muted small" Text="{Binding XsemuVersion, StringFormat='XSEmu {0} · XSEmu Core'}" />
+                      <TextBlock Classes="muted small" Text="{Binding HardwareSummary}" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Notes}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                      <Button Classes="small" Content="Evidence" IsVisible="{Binding EvidencePath, Converter={x:Static ObjectConverters.IsNotNull}}"
+                              Command="{Binding $parent[UserControl].((vm:GtaViewModel)DataContext).OpenEvidenceCommand}" CommandParameter="{Binding}" />
+                      <Button Classes="small danger" Content="Delete"
+                              Command="{Binding $parent[UserControl].((vm:GtaViewModel)DataContext).DeleteReportCommand}" CommandParameter="{Binding}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Known problems -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Known problems" />
+          <ItemsControl ItemsSource="{Binding KnownIssues}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="c:KnownIssue">
+                <Border Classes="inset" Margin="0,0,0,8">
+                  <StackPanel Spacing="3">
+                    <TextBlock FontWeight="Bold" Text="{Binding Title}" />
+                    <TextBlock TextWrapping="Wrap" Text="{Binding Detail}" />
+                    <TextBlock Classes="muted small" Text="{Binding Source, StringFormat='Source: {0}'}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Legend -->
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="What the statuses mean" />
+          <ItemsControl ItemsSource="{Binding Legend}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:StatusLegend">
+                <Grid ColumnDefinitions="190,*" Margin="0,4">
+                  <Border Classes="badge" Background="{Binding Status, Converter={x:Static s:StatusBrushConverter.Instance}}">
+                    <TextBlock Text="{Binding Status, Converter={x:Static s:StatusTextConverter.Instance}}" />
+                  </Border>
+                  <TextBlock Grid.Column="1" Text="{Binding Meaning}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
