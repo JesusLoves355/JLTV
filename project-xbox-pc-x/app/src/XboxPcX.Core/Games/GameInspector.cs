@@ -144,6 +144,13 @@ public static class GameInspector
         if (previous is not null && previous.Folder == folder) ins.Changes = Compare(previous.Baseline, ins.Baseline);
         if (ins.Changes.Count > 0) checks.Add(new("Changes since last inspection", CheckState.Partial, $"{ins.Changes.Count}: {string.Join("; ", ins.Changes.Take(3))}"));
         if (ins.Truncated) checks.Add(new("File count", CheckState.Partial, $"Stopped after {MaxFiles} files."));
+        try
+        {
+            var free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder))!).AvailableFreeSpace;
+            checks.Add(new("Free space on this drive", free >= 50L << 30 ? CheckState.Pass : free >= 10L << 30 ? CheckState.Partial : CheckState.Fail,
+                $"{free / 1073741824.0:0} GB free (shader caches and saves need room; 50 GB+ recommended)"));
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException) { checks.Add(new("Free space on this drive", CheckState.Unknown, ex.Message)); }
         checks.Add(new("Package completeness", CheckState.Unknown, "Can't be checked: Xbox packages ship no file list readable without decryption."));
 
         ins.Result = incomplete ? GameReadiness.Incomplete : tested ? GameReadiness.Tested : GameReadiness.ReadyForCoreTesting;

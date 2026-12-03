@@ -48,6 +48,21 @@ public sealed record GpuSelfTestResult(string Adapter, bool Ok, IReadOnlyList<Gp
 /// <summary>Graphics details beyond the hardware scan: per-adapter memory budgets, Windows' GPU order, and a small D3D12 self-test.</summary>
 public static class GraphicsDiagnostics
 {
+    [System.Runtime.InteropServices.DllImport("d3dcompiler_47.dll", CharSet = System.Runtime.InteropServices.CharSet.Ansi)]
+    private static extern int D3DCompile(byte[] src, nint size, string? name, nint defines, nint include, string entry, string target, uint flags1, uint flags2, out nint code, out nint errors);
+
+    /// <summary>Compiles a small pixel shader with the system's d3dcompiler_47.dll: proves the shader compiler works. (The Core's own DXIL pipeline isn't documented; this tests the Windows side only.)</summary>
+    private static string CompileTestShader()
+    {
+        var hlsl = System.Text.Encoding.ASCII.GetBytes("float4 main(float4 p : SV_Position) : SV_Target { return float4(p.xy * 0.001, 0.5, 1); }");
+        var hr = D3DCompile(hlsl, hlsl.Length, "selftest.hlsl", 0, 0, "main", "ps_5_0", 0, 0, out var code, out var errors);
+        var msg = "";
+        if (errors != 0) { msg = "compiler errors"; System.Runtime.InteropServices.Marshal.Release(errors); }
+        if (code != 0) System.Runtime.InteropServices.Marshal.Release(code);
+        if (hr < 0) throw new InvalidOperationException($"D3DCompile failed: 0x{hr:X8} {msg}");
+        return "ps_5_0 test shader compiled with d3dcompiler_47.dll";
+    }
+
     public static GraphicsDiagnosticsReport Collect()
     {
         var r = new GraphicsDiagnosticsReport();
@@ -137,7 +152,8 @@ public static class GraphicsDiagnostics
         if (best is null) return new("none", false, new[] { new GpuSelfTestStep("Find GPU", false, "No hardware adapter.", 0) });
         var name = best.Description1.Description.Trim();
         ID3D12Device? device = null; ID3D12CommandQueue? queue = null; ID3D12CommandAllocator? alloc = null; ID3D12GraphicsCommandList? list = null;
-        ID3D12Resource? src = null, dst = null; ID3D12Fence? fence = null;
+        ID3D12Resource? src = null, dst = null, rt = null, tex = null; ID3D12Fence? fence = null; ID3D12DescriptorHeap? rtvHeap = null;
+        CpuDescriptorHandle rtv = default;
         try
         {
             var ok = Step("Create device", () =>
@@ -153,14 +169,30 @@ public static class GraphicsDiagnostics
                 dst = device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, ResourceDescription.Buffer(size), ResourceStates.Common);
                 return "2 × 64 MB buffers in video memory";
             })
+            && Step("Texture", () =>
+            {
+                tex = device!.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None,
+                    ResourceDescription.Texture2D(Format.BC7_UNorm, 2048, 2048, 1, 1), ResourceStates.Common);
+                return "2048×2048 BC7 texture (block-compressed, as console titles use)";
+            })
+            && Step("Render target", () =>
+            {
+                rt = device!.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None,
+                    ResourceDescription.Texture2D(Format.R8G8B8A8_UNorm, 1920, 1080, 1, 1, 1, 0, ResourceFlags.AllowRenderTarget), ResourceStates.RenderTarget);
+                rtvHeap = device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, 1));
+                rtv = rtvHeap.GetCPUDescriptorHandleForHeapStart();
+                device.CreateRenderTargetView(rt, null, rtv);
+                return "1920×1080 render target and view";
+            })
             && Step("Record and submit GPU work", () =>
             {
                 alloc = device!.CreateCommandAllocator(CommandListType.Direct);
                 list = device.CreateCommandList<ID3D12GraphicsCommandList>(0, CommandListType.Direct, alloc, null);
+                list.ClearRenderTargetView(rtv, new Vortice.Mathematics.Color4(0.06f, 0.49f, 0.06f, 1f));
                 list.CopyResource(dst!, src!);
                 list.Close();
                 queue!.ExecuteCommandList(list);
-                return "64 MB GPU copy submitted";
+                return "Render-target clear and 64 MB GPU copy submitted";
             })
             && Step("Fence wait", () =>
             {
@@ -173,10 +205,12 @@ public static class GraphicsDiagnostics
                 if (removed.Failure) throw new InvalidOperationException("Device removed: " + removed);
                 return "GPU finished the work";
             });
+            if (ok) ok = Step("Shader compiler", CompileTestShader);
             return new(name, ok, steps);
         }
         finally
         {
+            rt?.Dispose(); tex?.Dispose(); rtvHeap?.Dispose();
             fence?.Dispose(); list?.Dispose(); alloc?.Dispose(); src?.Dispose(); dst?.Dispose(); queue?.Dispose(); device?.Dispose(); best.Dispose();
         }
     }
