@@ -508,3 +508,24 @@ public class HardwareTests
         Assert.All(s.Requirements, r => Assert.Equal(CheckState.Pass, r.State));
     }
 }
+
+public class HeadlessTests
+{
+    [Fact]
+    public void Hardware_report_mode_writes_files_without_a_window()
+    {
+        using var t = new TempDir();
+        var services = XboxPcX.App.Services.AppServices.Create(t.Path, new FakeHandler());
+        try
+        {
+            var outDir = t.File("out");
+            Assert.True(XboxPcX.App.Services.HeadlessCommands.TryRun(new[] { "--hardware-report", outDir }, services, out var code));
+            Assert.Equal(0, code);
+            var txt = Assert.Single(Directory.GetFiles(outDir, "hardware-*.txt"));
+            Assert.Contains("PROJECT XBOX PC X hardware report", File.ReadAllText(txt));
+            Assert.Single(Directory.GetFiles(outDir, "hardware-*.json"));
+            Assert.False(XboxPcX.App.Services.HeadlessCommands.TryRun(Array.Empty<string>(), services, out _));
+        }
+        finally { services.Shutdown(); }
+    }
+}

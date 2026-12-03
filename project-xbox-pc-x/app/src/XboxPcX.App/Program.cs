@@ -20,6 +20,11 @@ internal static class Program
             return 1;
         }
         App.Services = services;
+        if (HeadlessCommands.TryRun(args, services, out var code))
+        {
+            services.Shutdown();
+            return code;
+        }
         try
         {
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);

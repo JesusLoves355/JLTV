@@ -70,7 +70,7 @@ public sealed partial class HardwareViewModel : PageViewModel
         sb.AppendLine($"PROJECT XBOX PC X hardware report, {r.CollectedAt:yyyy-MM-dd HH:mm}");
         sb.AppendLine($"Machine:  {r.Manufacturer} {r.Model}");
         sb.AppendLine($"OS:       {r.OsName} {r.WindowsDisplayVersion}");
-        sb.AppendLine($"CPU:      {r.CpuName}, {r.CpuCores} cores / {r.CpuThreads} threads, {r.CpuMaxMhz} MHz; {string.Join(" ", r.CpuFeatures)}");
+        sb.AppendLine($"CPU:      {r.CpuName}, {r.CpuCores} cores / {r.CpuThreads} threads{(r.CpuMaxMhz > 0 ? $", {r.CpuMaxMhz} MHz" : "")}; {string.Join(" ", r.CpuFeatures)}");
         sb.AppendLine($"RAM:      {r.InstalledRamGb:0.0} GB");
         foreach (var g in r.Gpus)
             sb.AppendLine($"GPU:      {g.Name} ({g.Vendor}), {g.VramGb:0.0} GB, driver {g.DriverVersion}, FL {g.MaxFeatureLevel}, SM {g.ShaderModel}, mesh tier {g.MeshShaderTier}, RT {g.RaytracingTier}, upload heaps {g.GpuUploadHeaps}, ReBAR {g.ResizableBar}");
