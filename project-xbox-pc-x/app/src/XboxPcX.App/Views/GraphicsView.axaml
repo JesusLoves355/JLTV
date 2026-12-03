@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:s="using:XboxPcX.App.Services"
+             xmlns:h="using:XboxPcX.Core.Hardware"
+             xmlns:xs="using:XboxPcX.Core.XSEmu"
+             xmlns:ig="using:XboxPcX.Core.XSEmu.Integration"
+             xmlns:c="using:XboxPcX.Core.Compat"
+             xmlns:g="using:XboxPcX.Core.Games"
+             x:Class="XboxPcX.App.Views.GraphicsView"
+             x:DataType="vm:GraphicsViewModel">
+  <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="40,8,40,40" Spacing="0">
+
+      <WrapPanel Margin="0,0,0,16">
+        <WrapPanel.Styles><Style Selector="Button"><Setter Property="Margin" Value="0,0,10,8" /></Style></WrapPanel.Styles>
+        <Button Classes="primary" Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding !Busy}" />
+        <Button Content="Run GPU self-test" Command="{Binding RunSelfTestCommand}" IsEnabled="{Binding !Busy}" />
+        <Button Content="Use High performance graphics for XSEmu" Command="{Binding SetPreferenceCommand}" />
+        <ProgressBar IsIndeterminate="True" Width="120" IsVisible="{Binding Busy}" VerticalAlignment="Center" />
+      </WrapPanel>
+      <Border Classes="card"><StackPanel Spacing="6"><TextBlock Classes="h2" Text="Active graphics" /><ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:InfoRow">
+                <Grid ColumnDefinitions="280,*" Margin="0,5">
+                  <TextBlock Classes="muted" Text="{Binding Name}" TextWrapping="Wrap" />
+                  <StackPanel Grid.Column="1">
+                    <SelectableTextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted small" Text="{Binding Note}" TextWrapping="Wrap" IsVisible="{Binding Note.Length}" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl><TextBlock Classes="muted small" Text="{Binding PreferenceText}" TextWrapping="Wrap" /></StackPanel></Border>
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Text="All adapters" />
+          <ItemsControl ItemsSource="{Binding Report.Adapters, FallbackValue={x:Null}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="h:AdapterMemory">
+                <Grid ColumnDefinitions="*,140,140,90" Margin="0,4">
+                  <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="1" Classes="small" Text="{Binding DedicatedVideoMemory, Converter={x:Static s:BytesConverter.Instance}, StringFormat='VRAM {0}'}" />
+                  <TextBlock Grid.Column="2" Classes="small" Text="{Binding SharedSystemMemory, Converter={x:Static s:BytesConverter.Instance}, StringFormat='Shared {0}'}" />
+                  <TextBlock Grid.Column="3" Classes="muted small" Text="{Binding HighPerformanceRank, StringFormat='Perf rank {0}', TargetNullValue=''}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ItemsControl ItemsSource="{Binding Report.Errors, FallbackValue={x:Null}}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="muted small" Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        </StackPanel>
+      </Border>
+      <Border Classes="card" IsVisible="{Binding SelfTest, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Text="GPU self-test" />
+          <TextBlock Text="{Binding SelfTest.Summary, FallbackValue=''}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding SelfTest.Steps, FallbackValue={x:Null}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="h:GpuSelfTestStep">
+                <Grid ColumnDefinitions="90,220,*,90" Margin="0,3">
+                  <Border Classes="badge" VerticalAlignment="Top" Background="{Binding Ok, Converter={x:Static s:StatusBrushConverter.Instance}}"><TextBlock Text="{Binding Ok, Converter={x:Static s:StatusTextConverter.Instance}}" /></Border>
+                  <TextBlock Grid.Column="1" Text="{Binding Name}" />
+                  <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="3" Classes="muted small" Text="{Binding Ms, StringFormat='{}{0:0.0} ms'}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="The self-test proves the driver and GPU respond to Direct3D 12 work. It says nothing about how fast any game would run." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

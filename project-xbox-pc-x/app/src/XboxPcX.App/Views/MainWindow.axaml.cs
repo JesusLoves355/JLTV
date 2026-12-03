@@ -74,6 +74,8 @@ public partial class MainWindow : Window
     /// <summary>Xbox controller: D-pad/stick moves focus, A activates, B backs out, LB/RB switch sections.</summary>
     private void OnPad(PadButton b)
     {
+        if (Vm?.Services.Settings.Current.ControllerSwapAB == true)
+            b = b switch { PadButton.A => PadButton.B, PadButton.B => PadButton.A, _ => b };
         if (Vm is not { } vm || vm.IsLoading || !IsActive) return;
         var focused = FocusManager?.GetFocusedElement() as Control;
         switch (b)

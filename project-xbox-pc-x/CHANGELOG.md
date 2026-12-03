@@ -1,5 +1,97 @@
 # Changelog
 
+## 0.7.0, "Operation: Core Ready" (2026-12-03)
+
+Everything from 0.5.1 is kept. The app now has 16 pages, grouped as XSEmu Core, This PC and App.
+
+### Core readiness
+
+- **Eight statuses:** CORE NOT RELEASED / DETECTED / DOWNLOADING / VERIFYING / READY / INSTALLED / INCOMPATIBLE / ERROR.
+- **How the Core is detected:** only from `xsemu-core.exe` in a release zip's file list, read with HTTP Range requests and no download, or from a verified install.
+  - A manifest `core` entry is now ignored, as XSEmu's own launcher does. **This fixes 0.5, which counted it.**
+- **What CORE READY requires:**
+  - the Core came from a SHA-256-verified release you confirmed
+  - every recorded file is present and unchanged
+  - `xsemu-core.exe` is an x64 program (checked in its PE header)
+  - the Core dependencies are met
+- **What never counts:** an installed launcher, or an unverified `xsemu-core.exe`.
+- **Release checks:**
+  - Version ordering follows XSEmu (`0.1.1-pre.1` > `0.1.0`).
+  - A newer manifest schema is reported as incompatible.
+  - Missing checksums are reported.
+- **Install history** is kept in `data/install-history.json`.
+- **Core dependency check:** Windows x64, build 26100+, SM 6.6 + mesh shaders, `d3d12`/`GameInput`/`xaudio2_9` DLLs, 16 GB RAM, commit headroom and disk space.
+
+### Release response
+
+- The app re-checks GitHub every 6 hours while it's open (configurable), and reports each new release once:
+  - **contains the Core:** you get a banner and a toast
+  - **launcher only:** you get an explanation
+  - **incompatible:** you get a warning
+- A download still needs your click, the install still needs your confirmation, and nothing downloaded runs by itself.
+
+### Integration framework (built to XSEmu's documented interfaces)
+
+- **Control-pipe protocol:** every documented message and command, plus a named-pipe server.
+- **`CoreSession`:**
+  - runs `run --control-pipe … <game folder>`
+  - stops with `stop`, then kills the process tree after 5 s
+  - treats a missing `exit` line as a crash
+  - writes per-session logs to `logs/core-sessions`
+- **Settings file:** `core-settings.toml`, validated against the schema the Core publishes.
+- **Input and audio adapters:** GameInput and XAudio2 checks.
+- **Module map:** shows what works now, what waits for the Core, and what is a placeholder.
+- **Core initialization diagnostic:** only when CORE READY, and only after you confirm.
+- **Unverified:** the protocol was written for the removed legacy Core. Until a Core ships, these adapters have only been tested against a simulated Core.
+
+### Game Inspection
+
+- **Statuses:** NOT INSTALLED / FOLDER FOUND / INSPECTION REQUIRED / INCOMPLETE / UNSUPPORTED FORMAT / READY FOR CORE TESTING / TESTED.
+- **What it checks:**
+  - the config
+  - the named executables (present, not empty, x64)
+  - encrypted packages
+  - a baseline with change detection
+- It explains what it can't check. No decryption.
+
+### GTA VI Compatibility Lab
+
+- **13 categories**, with statuses NOT TESTED / NOT AVAILABLE / BLOCKED / IN DEVELOPMENT / PASSED / FAILED / PARTIALLY WORKING.
+- **Chronological records**, each with the app, XSEmu and Core versions, the hardware, errors, logs and evidence (with its SHA-256).
+- **Hardware and Windows** are measured automatically, and Core availability comes from the readiness check.
+- **The Core categories stay BLOCKED until CORE READY.**
+- **PLAYABLE needs a gameplay PASS with evidence on a verified Core.**
+- 0.5 test reports are migrated once.
+
+### Diagnostics
+
+- **Graphics:**
+  - every adapter's dedicated and shared memory and its DXGI budget and usage
+  - Windows' high-performance GPU order, and the GPU XSEmu should use
+  - a one-click High-performance preference for XSEmu
+  - a Direct3D 12 self-test
+- **CPU & Memory:**
+  - architecture and emulation check, AVX2, cores and threads
+  - installed, visible and available RAM, commit and virtual memory
+  - a safe allocation test and storage
+- **Controllers:**
+  - 4 XInput slots: buttons, sticks with dead zones, triggers, battery, vibration
+  - A/B swap and Y invert for the app, a reconnection log, and a keyboard and mouse test
+- **Audio:** WASAPI devices, mix format, 44.1/48/96 kHz support, latency, a test tone and device-change events.
+- **Performance:**
+  - CPU, RAM, commit, GPU load, temperature and VRAM (nvidia-smi), storage, and this app's memory and CPU
+  - 1 hour of history, with CSV export
+  - frame rate only from the Core's own stats
+- **Headless self-test:** `--self-test [folder]` runs every Windows-dependent check without a window.
+
+### Tests
+
+- **150 automated tests**, up from 62:
+  - 143 pass on Linux
+  - 7 are Windows-only: they're skipped on Linux, never counted as passed there, and run on Windows
+  - details are in `test-results/`
+- **Fixed during this release:** whole-number setting values were rejected by the settings validator.
+
 ## 0.5.1 (2026-12-03)
 
 - **Adjusts to the PC it runs on.** The Hardware page has a new "Adjusted for this PC" card:

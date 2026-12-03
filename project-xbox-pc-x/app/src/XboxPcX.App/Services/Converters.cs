@@ -1,3 +1,5 @@
+using XboxPcX.Core.XSEmu.Integration;
+using XboxPcX.Core.XSEmu;
 using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
@@ -28,6 +30,25 @@ public sealed class StatusBrushConverter : IValueConverter
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
+        CoreStatus.Ready => Palette.Green,
+        CoreStatus.Installed or CoreStatus.Detected => Palette.Blue,
+        CoreStatus.Downloading or CoreStatus.Verifying => Palette.Blue,
+        CoreStatus.NotReleased => Palette.Amber,
+        CoreStatus.Incompatible or CoreStatus.Error => Palette.Red,
+        LabStatus.Passed => Palette.Green,
+        LabStatus.PartiallyWorking => Palette.Orange,
+        LabStatus.Failed => Palette.Red,
+        LabStatus.Blocked => Palette.Red,
+        LabStatus.InDevelopment => Palette.Amber,
+        LabStatus.NotAvailable or LabStatus.NotTested => Palette.Grey,
+        GameReadiness.ReadyForCoreTesting or GameReadiness.Tested => Palette.Green,
+        GameReadiness.FolderFound or GameReadiness.InspectionRequired => Palette.Blue,
+        GameReadiness.Incomplete => Palette.Amber,
+        GameReadiness.UnsupportedFormat => Palette.Red,
+        GameReadiness.NotInstalled => Palette.Grey,
+        ModuleState.WorksNow => Palette.Green,
+        ModuleState.WaitsForCore => Palette.Amber,
+        ModuleState.Placeholder => Palette.Grey,
         CompatStatus.Verified => Palette.Green,
         CompatStatus.Playable => Palette.DeepGreen,
         CompatStatus.PartiallyWorking => Palette.Orange,
@@ -69,6 +90,13 @@ public sealed class StatusTextConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
         CompatStatus s => s.Label(),
+        CoreStatus c => c.Label(),
+        LabStatus l => l.Label(),
+        LabCategory lc => lc.Name(),
+        GameReadiness g => g.Label(),
+        ModuleState.WorksNow => "WORKS NOW",
+        ModuleState.WaitsForCore => "WAITS FOR CORE",
+        ModuleState.Placeholder => "PLACEHOLDER",
         ProfileTier.Recommended => "RECOMMENDED",
         ProfileTier.Minimum => "MINIMUM",
         ProfileTier.BelowMinimum => "BELOW MINIMUM",
@@ -108,5 +136,17 @@ public sealed class PercentConverter : IValueConverter
 {
     public static readonly PercentConverter Instance = new();
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is double d ? d * 100 : 0d;
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+public sealed class BytesConverter : IValueConverter
+{
+    public static readonly BytesConverter Instance = new();
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        long l => XboxPcX.Core.XSEmu.Format.Bytes(l),
+        null => "",
+        _ => value.ToString(),
+    };
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

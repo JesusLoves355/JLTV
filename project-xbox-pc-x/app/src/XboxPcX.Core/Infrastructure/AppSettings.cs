@@ -16,6 +16,12 @@ public sealed class AppSettings
     public string? LastNotifiedTag { get; set; }
     /// <summary>How often to re-check GitHub for releases while the app is open; 0 = only at start and on request.</summary>
     public int ReleaseCheckHours { get; set; } = 6;
+    /// <summary>Controller mapping for the app's own navigation (the Core reads controllers itself).</summary>
+    public int ControllerLeftDeadZone { get; set; } = 7849;
+    public int ControllerRightDeadZone { get; set; } = 8689;
+    public int ControllerTriggerThreshold { get; set; } = 30;
+    public bool ControllerSwapAB { get; set; }
+    public bool ControllerInvertY { get; set; }
     public string LastSection { get; set; } = "home";
     public string XsemuRepository { get; set; } = "zortos293/XSEmu";
     public string? XsemuInstallDir { get; set; }
@@ -31,6 +37,9 @@ public sealed class AppSettings
             XsemuRepository = "zortos293/XSEmu";
         ReleaseCacheMinutes = Math.Clamp(ReleaseCacheMinutes, 1, 1440);
         ReleaseCheckHours = Math.Clamp(ReleaseCheckHours, 0, 168);
+        ControllerLeftDeadZone = Math.Clamp(ControllerLeftDeadZone, 0, 30000);
+        ControllerRightDeadZone = Math.Clamp(ControllerRightDeadZone, 0, 30000);
+        ControllerTriggerThreshold = Math.Clamp(ControllerTriggerThreshold, 0, 250);
         LibraryFolders = (LibraryFolders ?? new()).Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (string.IsNullOrWhiteSpace(LastSection)) LastSection = "home";
         return this;

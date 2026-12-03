@@ -20,6 +20,8 @@ public sealed class AudioDevice
     public double? DefaultPeriodMs { get; set; }
     public double? MinimumPeriodMs { get; set; }
     public string? Error { get; set; }
+    public string RatesText => RateSupport.Count == 0 ? "Sample rates not queried"
+        : "Shared mode: " + string.Join("  ", RateSupport.OrderBy(k => k.Key).Select(k => $"{k.Key / 1000.0:0.#} kHz {(k.Value ? "yes" : "no")}"));
 }
 
 public sealed class AudioReport

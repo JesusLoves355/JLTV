@@ -13,6 +13,14 @@
     <DataTemplate DataType="vm:DownloadsViewModel"><v:DownloadsView /></DataTemplate>
     <DataTemplate DataType="vm:DiagnosticsViewModel"><v:DiagnosticsView /></DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
+    <DataTemplate DataType="vm:CoreReadinessViewModel"><v:CoreReadinessView /></DataTemplate>
+    <DataTemplate DataType="vm:GameInspectionViewModel"><v:GameInspectionView /></DataTemplate>
+    <DataTemplate DataType="vm:LabViewModel"><v:LabView /></DataTemplate>
+    <DataTemplate DataType="vm:GraphicsViewModel"><v:GraphicsView /></DataTemplate>
+    <DataTemplate DataType="vm:CpuMemoryViewModel"><v:CpuMemoryView /></DataTemplate>
+    <DataTemplate DataType="vm:ControllersViewModel"><v:ControllersView /></DataTemplate>
+    <DataTemplate DataType="vm:AudioViewModel"><v:AudioView /></DataTemplate>
+    <DataTemplate DataType="vm:PerformanceViewModel"><v:PerformanceView /></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Resources>

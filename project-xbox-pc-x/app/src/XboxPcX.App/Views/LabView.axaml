@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:s="using:XboxPcX.App.Services"
+             xmlns:h="using:XboxPcX.Core.Hardware"
+             xmlns:xs="using:XboxPcX.Core.XSEmu"
+             xmlns:ig="using:XboxPcX.Core.XSEmu.Integration"
+             xmlns:c="using:XboxPcX.Core.Compat"
+             xmlns:g="using:XboxPcX.Core.Games"
+             x:Class="XboxPcX.App.Views.LabView"
+             x:DataType="vm:LabViewModel">
+  <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="40,8,40,40" Spacing="0">
+
+      <WrapPanel Margin="0,0,0,16">
+        <WrapPanel.Styles><Style Selector="Button"><Setter Property="Margin" Value="0,0,10,8" /></Style></WrapPanel.Styles>
+        <Button Classes="primary" Content="Record a test result" Command="{Binding ShowFormCommand}" />
+        <Button Content="Export Lab (JSON)" Command="{Binding ExportCommand}" />
+      </WrapPanel>
+      <Border Classes="card" Background="{StaticResource HeroGradient}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="label" Text="GRAND THEFT AUTO VI ON THIS PC" />
+          <TextBlock Classes="h1" Text="{Binding OverallText}" />
+          <TextBlock Text="{Binding OverallDetail}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card" IsVisible="{Binding FormVisible}">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Record a test result" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Results that need the Core are accepted only with a checksum-verified Core (CORE READY). PASSED gameplay needs evidence and notes. Hardware, Windows and Core availability are measured by the app." />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <ComboBox Width="260" ItemsSource="{Binding ManualCategories}" SelectedItem="{Binding NewCategory}">
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={x:Static s:StatusTextConverter.Instance}}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <ComboBox Width="220" ItemsSource="{Binding ManualResults}" SelectedItem="{Binding NewResult}">
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={x:Static s:StatusTextConverter.Instance}}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBox Width="200" Watermark="Core version" Text="{Binding NewCoreVersion}" />
+          </StackPanel>
+          <TextBox AcceptsReturn="True" Height="90" TextWrapping="Wrap" Watermark="What happened (what you did and what you saw)" Text="{Binding NewNotes}" />
+          <TextBox AcceptsReturn="True" Height="60" TextWrapping="Wrap" Watermark="Error messages, one per line" Text="{Binding NewErrors}" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBox Width="520" Watermark="Evidence file (screenshot or video)" Text="{Binding NewEvidence}" />
+            <Button Content="Choose…" Command="{Binding PickEvidenceCommand}" />
+          </StackPanel>
+          <TextBlock Foreground="{StaticResource Danger}" Text="{Binding FormErrors}" TextWrapping="Wrap" IsVisible="{Binding FormErrors.Length}" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Classes="primary" Content="Save result" Command="{Binding SubmitCommand}" />
+            <Button Content="Cancel" Command="{Binding ShowFormCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Text="Categories" />
+          <ItemsControl ItemsSource="{Binding Summary.Categories, FallbackValue={x:Null}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="c:LabCategoryState">
+                <Grid ColumnDefinitions="170,240,*" Margin="0,5">
+                  <Border Classes="badge" VerticalAlignment="Top" Background="{Binding Status, Converter={x:Static s:StatusBrushConverter.Instance}}"><TextBlock Text="{Binding Status, Converter={x:Static s:StatusTextConverter.Instance}}" /></Border>
+                  <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding Category, Converter={x:Static s:StatusTextConverter.Instance}}" Margin="0,0,10,0" />
+                  <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Text="History (newest first)" />
+          <TextBlock Classes="muted" Text="No tests recorded yet." IsVisible="{Binding !Records.Count}" />
+          <ItemsControl ItemsSource="{Binding Records}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="c:LabTestRecord">
+                <Border Classes="inset" Margin="0,4">
+                  <StackPanel Spacing="3">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <Border Classes="badge" VerticalAlignment="Top" Background="{Binding Result, Converter={x:Static s:StatusBrushConverter.Instance}}"><TextBlock Text="{Binding Result, Converter={x:Static s:StatusTextConverter.Instance}}" /></Border>
+                      <TextBlock FontWeight="SemiBold" Text="{Binding Category, Converter={x:Static s:StatusTextConverter.Instance}}" />
+                      <TextBlock Classes="muted small" VerticalAlignment="Center" Text="{Binding Time, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" />
+                      <TextBlock Classes="muted small" VerticalAlignment="Center" Text="{Binding Source}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding AppVersion, StringFormat='App {0}'}" />
+                    <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding CoreVersion, StringFormat='Core {0}', TargetNullValue='Core: none'}" />
+                    <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding Hardware}" />
+                    <TextBlock Classes="muted small mono" TextWrapping="Wrap" Text="{Binding EvidenceSha256, StringFormat='Evidence SHA-256 {0}'}" IsVisible="{Binding EvidenceSha256, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

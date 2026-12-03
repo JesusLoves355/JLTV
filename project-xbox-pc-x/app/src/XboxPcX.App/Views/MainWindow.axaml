@@ -41,9 +41,12 @@
           <ListBox x:Name="Nav" Classes="nav" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:NavItem">
-                <StackPanel Orientation="Horizontal" Spacing="14">
-                  <PathIcon Data="{Binding Icon}" Width="18" Height="18" Foreground="{StaticResource Muted}" />
-                  <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="label" Text="{Binding Group}" IsVisible="{Binding HasGroup}" Margin="0,8,0,2" FontSize="10" />
+                  <StackPanel Orientation="Horizontal" Spacing="14">
+                    <PathIcon Data="{Binding Icon}" Width="18" Height="18" Foreground="{StaticResource Muted}" />
+                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+                  </StackPanel>
                 </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>

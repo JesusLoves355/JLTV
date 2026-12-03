@@ -44,7 +44,7 @@
           <StackPanel Spacing="6">
             <TextBlock Classes="label" Text="XSEMU CORE (RUNS GAMES)" />
             <TextBlock FontSize="22" FontWeight="Bold" Text="{Binding Xsemu.CoreText}" TextWrapping="Wrap" />
-            <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Detected from the release manifest (a &quot;core&quot; entry) and from xsemu-core.exe in verified installs." />
+            <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Detected only from xsemu-core.exe inside a release zip or a verified install. A manifest &quot;core&quot; entry is ignored (it belongs to the removed legacy Core). Details on Core Readiness." />
           </StackPanel>
         </Border>
       </Grid>

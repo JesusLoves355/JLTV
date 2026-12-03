@@ -174,7 +174,7 @@ public static class GtaCompatibilityEvaluator
         var (coreStatus, coreReason) = core switch
         {
             CoreAvailability.Installed => (CompatStatus.NotTested, "An official XSEmu Core is installed and verified. It hasn't been proven to run GTA VI until a test report says so."),
-            CoreAvailability.InLatestRelease => (CompatStatus.NotTested, "The latest official release lists an XSEmu Core. Download, verify and install it to test."),
+            CoreAvailability.InLatestRelease => (CompatStatus.NotTested, "The latest official release contains the XSEmu Core. Download, verify and install it to test."),
             CoreAvailability.NotReleased => (CompatStatus.InDevelopment, "The new XSEmu Core is being rebuilt and isn't in any release. v0.4.0 is launcher-only, so no official XSEmu release can run games."),
             _ => (CompatStatus.InDevelopment, "Core availability hasn't been checked yet (offline?). Last known: the new Core is in development."),
         };

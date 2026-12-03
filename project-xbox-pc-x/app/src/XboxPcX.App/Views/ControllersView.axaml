@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:s="using:XboxPcX.App.Services"
+             xmlns:h="using:XboxPcX.Core.Hardware"
+             xmlns:xs="using:XboxPcX.Core.XSEmu"
+             xmlns:ig="using:XboxPcX.Core.XSEmu.Integration"
+             xmlns:c="using:XboxPcX.Core.Compat"
+             xmlns:g="using:XboxPcX.Core.Games"
+             x:Class="XboxPcX.App.Views.ControllersView"
+             x:DataType="vm:ControllersViewModel">
+  <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="40,8,40,40" Spacing="0">
+
+      <Border Classes="warning"><TextBlock TextWrapping="Wrap" Text="{Binding CoreNote}" /></Border>
+      <TextBlock Classes="muted small" Text="{Binding PlatformNote}" TextWrapping="Wrap" Margin="0,0,0,8" IsVisible="{Binding PlatformNote.Length}" />
+      <ItemsControl ItemsSource="{Binding Pads}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:PadRow">
+            <Border Classes="card">
+              <Grid ColumnDefinitions="200,*,Auto">
+                <StackPanel Spacing="6">
+                  <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                  <Border Classes="badge" HorizontalAlignment="Left" Background="{Binding Connected, Converter={x:Static s:StatusBrushConverter.Instance}}"><TextBlock Text="{Binding Connected, Converter={x:Static s:StatusTextConverter.Instance}}" /></Border>
+                  <TextBlock Classes="muted small" Text="{Binding Battery}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding Connected}">
+                  <TextBlock Text="{Binding Buttons, StringFormat='Buttons: {0}'}" TextWrapping="Wrap" />
+                  <TextBlock Classes="mono small" Text="{Binding Sticks}" TextWrapping="Wrap" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="small" Text="LT" VerticalAlignment="Center" /><ProgressBar Width="160" Maximum="100" Value="{Binding LeftTrigger}" />
+                    <TextBlock Classes="small" Text="RT" VerticalAlignment="Center" /><ProgressBar Width="160" Maximum="100" Value="{Binding RightTrigger}" />
+                    <TextBlock Classes="muted small" Text="{Binding Triggers}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </StackPanel>
+                <Button Grid.Column="2" Content="Test vibration" VerticalAlignment="Top" IsEnabled="{Binding Connected}"
+                        Command="{Binding $parent[UserControl].((vm:ControllersViewModel)DataContext).VibrateCommand}" CommandParameter="{Binding}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Mapping (this app's navigation)" />
+          <Grid ColumnDefinitions="260,200" RowDefinitions="Auto,Auto,Auto">
+            <TextBlock Classes="muted" Text="Left stick dead zone (0-30000)" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="1" Minimum="0" Maximum="30000" Increment="250" Value="{Binding LeftDeadZone}" FormatString="0" Margin="0,4" />
+            <TextBlock Grid.Row="1" Classes="muted" Text="Right stick dead zone (0-30000)" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="30000" Increment="250" Value="{Binding RightDeadZone}" FormatString="0" Margin="0,4" />
+            <TextBlock Grid.Row="2" Classes="muted" Text="Trigger threshold (0-250)" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="250" Increment="5" Value="{Binding TriggerThreshold}" FormatString="0" Margin="0,4" />
+          </Grid>
+          <CheckBox Content="Swap A and B" IsChecked="{Binding SwapAB}" />
+          <CheckBox Content="Invert stick Y axis" IsChecked="{Binding InvertY}" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Classes="primary" Content="Save mapping" Command="{Binding SaveMappingCommand}" />
+            <Button Content="Reset to XInput defaults" Command="{Binding ResetMappingCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="Keyboard and mouse" />
+          <TextBlock Text="{Binding KeyboardText}" />
+          <Border x:Name="MouseArea" Height="120" Background="{StaticResource Surface2}" CornerRadius="6">
+            <TextBlock Text="{Binding MouseText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h2" Text="Connection and test log" />
+          <TextBlock Classes="muted" Text="No events yet." IsVisible="{Binding !Events.Count}" />
+          <ItemsControl ItemsSource="{Binding Events}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="small mono" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

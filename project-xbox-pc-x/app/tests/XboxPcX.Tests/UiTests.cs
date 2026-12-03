@@ -131,6 +131,59 @@ public class UiTests
         Snap(w, "23-xsemu-installed");
     }
 
+    [AvaloniaFact]
+    public async Task Core_readiness_shows_a_detected_core_release_and_announces_it()
+    {
+        var zip = CoreFixtures.ReleaseZip(true);
+        var (w, vm, t) = Start(Fixtures.GitHub("v0.5.0", zip: zip), new FixedProbe(HardwareTests.FullSpec()));
+        using var _ = t;
+        await vm.InitializeAsync();
+        await Settle();
+        Assert.Equal(XboxPcX.Core.XSEmu.CoreStatus.Detected, vm.Services.Xsemu.Readiness.Status);
+        Assert.Equal("v0.5.0", vm.Services.Settings.Current.LastNotifiedTag);
+        Assert.Contains(vm.Toasts, x => x.Title.Contains("contains the Core"));
+        vm.Navigate("core");
+        await Settle();
+        var page = Assert.IsType<CoreReadinessViewModel>(vm.CurrentPage);
+        Assert.True(page.ShowDownload);
+        Assert.False(page.CanRunDiagnostic); // detected is not ready: nothing can start
+        Snap(w, "30-core-detected");
+    }
+
+    [AvaloniaFact]
+    public async Task Lab_and_inspection_pages_reflect_a_launcher_only_world()
+    {
+        var (w, vm, t) = Start(probe: new FixedProbe(HardwareTests.FullSpec()));
+        using var _ = t;
+        var games = System.IO.Path.Combine(t.Path, "games");
+        var dir = Fixtures.MakeGameFolder(games, "SampleGame");
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, "SampleGame.exe"), CoreFixtures.Pe());
+        vm.Services.Settings.Update(s => s.LibraryFolders = new List<string> { games });
+        await vm.InitializeAsync();
+        vm.Navigate("inspect");
+        await Settle();
+        var ins = Assert.IsType<GameInspectionViewModel>(vm.CurrentPage);
+        var row = ins.Rows.First(r => r.Game.Name == "Sample Game");
+        Assert.Equal(XboxPcX.Core.Games.GameReadiness.InspectionRequired, row.Readiness);
+        ins.Selected = row;
+        await ins.InspectCommand.ExecuteAsync(row);
+        await Settle();
+        Assert.Equal(XboxPcX.Core.Games.GameReadiness.ReadyForCoreTesting, ins.Rows.First(r => r.Game.Name == "Sample Game").Readiness);
+        Snap(w, "31-inspection");
+
+        vm.Navigate("lab");
+        await Settle();
+        var lab = Assert.IsType<LabViewModel>(vm.CurrentPage);
+        Assert.Equal("NOT SUPPORTED", lab.OverallText);
+        Assert.Contains(lab.Records, r => r.Category == XboxPcX.Core.Compat.LabCategory.Hardware);
+        lab.ShowFormCommand.Execute(null);
+        lab.NewCategory = XboxPcX.Core.Compat.LabCategory.Gameplay;
+        lab.NewResult = XboxPcX.Core.Compat.LabStatus.Passed;
+        lab.SubmitCommand.Execute(null);
+        Assert.Contains("checksum-verified", lab.FormErrors);
+        Snap(w, "32-lab-rejects-unverified");
+    }
+
     private sealed class FixedProbe(HardwareReport r) : IHardwareProbe { public HardwareReport Collect() => r; }
 
     [AvaloniaFact]

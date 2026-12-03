@@ -1,0 +1,119 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XboxPcX.App.ViewModels"
+             xmlns:s="using:XboxPcX.App.Services"
+             xmlns:h="using:XboxPcX.Core.Hardware"
+             xmlns:xs="using:XboxPcX.Core.XSEmu"
+             xmlns:ig="using:XboxPcX.Core.XSEmu.Integration"
+             xmlns:c="using:XboxPcX.Core.Compat"
+             xmlns:g="using:XboxPcX.Core.Games"
+             x:Class="XboxPcX.App.Views.CoreReadinessView"
+             x:DataType="vm:CoreReadinessViewModel">
+  <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="40,8,40,40" Spacing="0">
+
+      <WrapPanel Margin="0,0,0,16">
+        <WrapPanel.Styles><Style Selector="Button"><Setter Property="Margin" Value="0,0,10,8" /></Style></WrapPanel.Styles>
+        <Button Classes="primary" Content="Check GitHub now" Command="{Binding RefreshCommand}" IsEnabled="{Binding !Xsemu.IsRefreshing}" />
+        <Button Content="Run dependency check" Command="{Binding CheckDependenciesCommand}" />
+        <Button Content="Download the Core release" Command="{Binding GoDownloadsCommand}" IsVisible="{Binding ShowDownload}" />
+        <Button Content="Open Core session logs" Command="{Binding OpenSessionLogsCommand}" />
+        <ProgressBar IsIndeterminate="True" Width="120" IsVisible="{Binding Xsemu.IsRefreshing}" VerticalAlignment="Center" />
+      </WrapPanel>
+      <Border Classes="card" Background="{StaticResource HeroGradient}">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="label" Text="XSEMU EXECUTION CORE" />
+          <Border Classes="badge large" HorizontalAlignment="Left" Background="{Binding Readiness.Status, Converter={x:Static s:StatusBrushConverter.Instance}}">
+            <TextBlock Text="{Binding Readiness.Status, Converter={x:Static s:StatusTextConverter.Instance}}" />
+          </Border>
+          <TextBlock Classes="h2" Text="{Binding Readiness.Headline}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Readiness.Detail}" TextWrapping="Wrap" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="CORE READY needs all of: a release that contains xsemu-core.exe, a download that matches GitHub's SHA-256, an install you confirmed, every installed file present and unchanged, an x64 Core program and the dependencies met. An installed launcher alone never counts." />
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="Readiness checks" />
+          <ItemsControl ItemsSource="{Binding Readiness.Steps}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="xs:ReadinessStep">
+                <Grid ColumnDefinitions="100,300,*" Margin="0,5">
+                  <Border Classes="badge" VerticalAlignment="Top" Background="{Binding State, Converter={x:Static s:StatusBrushConverter.Instance}}"><TextBlock Text="{Binding State, Converter={x:Static s:StatusTextConverter.Instance}}" /></Border>
+                  <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,12,0" />
+                  <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="Latest official release" />
+          <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding Xsemu.LatestText}" />
+          <TextBlock Text="{Binding ReleaseKindText}" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" Text="{Binding ReleaseEvidence}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding CoreEntries}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="mono" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          <ItemsControl ItemsSource="{Binding ReleaseNotes}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="muted small" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="When a new release appears you are told whether it contains the Core or is launcher-only. Nothing downloads without your approval, nothing installs without your confirmation, and nothing downloaded runs by itself." />
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Core initialization diagnostic" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Starts the official Core on a game folder, waits for its hello message, then stops it. Available only when the Core is CORE READY." />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <ComboBox Width="360" ItemsSource="{Binding TestableGames}" SelectedItem="{Binding DiagnosticGame}" PlaceholderText="No unpacked games in the library">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="g:GameEntry"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Classes="primary" Content="Run diagnostic" Command="{Binding RunDiagnosticCommand}" IsEnabled="{Binding CanRunDiagnostic}" />
+            <ProgressBar IsIndeterminate="True" Width="100" IsVisible="{Binding IsRunning}" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Classes="muted small" Text="{Binding DiagnosticReason}" TextWrapping="Wrap" />
+          <SelectableTextBlock Text="{Binding LastSessionText}" TextWrapping="Wrap" IsVisible="{Binding LastSessionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="Integration with the official Core" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="WORKS NOW: usable today. WAITS FOR CORE: built on XSEmu's documented interface; does nothing until a Core is released. PLACEHOLDER: XSEmu documents nothing for it yet. The launcher protocol was written for the removed legacy Core; XSEmu says the new Core takes it over, so these adapters are unverified until a Core ships." />
+          <ItemsControl ItemsSource="{Binding Modules}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="ig:IntegrationModule">
+                <Grid ColumnDefinitions="150,230,*" Margin="0,6">
+                  <Border Classes="badge" VerticalAlignment="Top" Background="{Binding State, Converter={x:Static s:StatusBrushConverter.Instance}}"><TextBlock Text="{Binding State, Converter={x:Static s:StatusTextConverter.Instance}}" /></Border>
+                  <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted small mono" Text="{Binding ImplementedBy}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted small" Text="{Binding Interface, StringFormat='Interface: {0}'}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="Release and install history" />
+          <TextBlock Classes="muted" Text="Nothing yet." IsVisible="{Binding !History.Count}" />
+          <ItemsControl ItemsSource="{Binding History}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="xs:InstallEvent">
+                <Grid ColumnDefinitions="150,150,90,*" Margin="0,3">
+                  <TextBlock Classes="muted small" Text="{Binding Time, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" />
+                  <TextBlock Grid.Column="1" Classes="small" Text="{Binding Kind}" />
+                  <TextBlock Grid.Column="2" Classes="small mono" Text="{Binding Tag}" />
+                  <TextBlock Grid.Column="3" Classes="small" Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{Binding Ok, Converter={x:Static s:StatusBrushConverter.Instance}}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

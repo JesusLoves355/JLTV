@@ -18,8 +18,9 @@ public abstract partial class PageViewModel : ObservableObject
     public virtual void OnActivated() { }
 }
 
-public sealed record NavItem(string Key, string Title, Geometry Icon, Func<PageViewModel> Create)
+public sealed record NavItem(string Key, string Title, Geometry Icon, Func<PageViewModel> Create, string? Group = null)
 {
+    public bool HasGroup => Group is not null;
     public PageViewModel? Instance { get; set; }
     public PageViewModel Page => Instance ??= Create();
 }
@@ -64,7 +65,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private bool _dialogDanger;
     private TaskCompletionSource<bool>? _dialogResult;
 
-    public string Version => "v" + (typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.5.0");
+    public string Version => "v" + (typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.7.0");
 
     public MainWindowViewModel(AppServices services)
     {
@@ -74,19 +75,58 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             new("home", "Home", Icons.Home, () => new HomeViewModel(this)),
             new("library", "Game Library", Icons.Library, () => new LibraryViewModel(this)),
-            new("xsemu", "XSEmu", Icons.Xsemu, () => new XsemuViewModel(this)),
             new("gta", "GTA VI Compatibility", Icons.Star, () => new GtaViewModel(this)),
-            new("hardware", "Hardware", Icons.Chip, () => new HardwareViewModel(this)),
+            new("core", "Core Readiness", Icons.Core, () => new CoreReadinessViewModel(this), "XSEMU CORE"),
+            new("xsemu", "XSEmu", Icons.Xsemu, () => new XsemuViewModel(this)),
             new("downloads", "Downloads", Icons.Download, () => new DownloadsViewModel(this)),
-            new("diagnostics", "System Diagnostics", Icons.Pulse, () => new DiagnosticsViewModel(this)),
+            new("inspect", "Game Inspection", Icons.Search, () => new GameInspectionViewModel(this)),
+            new("lab", "GTA VI Lab", Icons.Flask, () => new LabViewModel(this)),
+            new("hardware", "Hardware", Icons.Chip, () => new HardwareViewModel(this), "THIS PC"),
+            new("graphics", "Graphics", Icons.Monitor, () => new GraphicsViewModel(this)),
+            new("cpumem", "CPU & Memory", Icons.Memory, () => new CpuMemoryViewModel(this)),
+            new("controllers", "Controllers", Icons.Pad, () => new ControllersViewModel(this)),
+            new("audio", "Audio", Icons.Speaker, () => new AudioViewModel(this)),
+            new("performance", "Performance", Icons.Pulse, () => new PerformanceViewModel(this)),
+            new("diagnostics", "System Diagnostics", Icons.Wrench, () => new DiagnosticsViewModel(this), "APP"),
             new("settings", "Settings", Icons.Sliders, () => new SettingsViewModel(this)),
         };
         services.Settings.Changed += s => Animations = s.Animations;
+        services.Xsemu.NewRelease += a => Dispatcher.UIThread.Post(() => AnnounceRelease(a));
+        _releaseTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMinutes(10) };
+        _releaseTimer.Tick += async (_, _) =>
+        {
+            var hours = Services.Settings.Current.ReleaseCheckHours;
+            if (hours <= 0 || IsLoading || Services.Xsemu.LastChecked is { } t && DateTimeOffset.Now - t < TimeSpan.FromHours(hours)) return;
+            await Services.Xsemu.RefreshAsync(true);
+        };
+        _releaseTimer.Start();
         DispatcherTimer.Run(() => { Clock = DateTime.Now.ToString("HH:mm"); return true; }, TimeSpan.FromSeconds(15));
         var notes = new List<string>();
         if (services.Crash.PreviousSessionEndedUnexpectedly) notes.Add("The last session didn't close normally. Crash reports are in System Diagnostics.");
         if (services.Settings.RecoveryNote is { } rn) notes.Add(rn);
         Banner = notes.Count > 0 ? string.Join("  ", notes) : null;
+    }
+
+    private readonly DispatcherTimer _releaseTimer;
+
+    /// <summary>
+    /// Release response: says what a new official release contains. Launcher-only releases are explained; a release
+    /// with the Core points to Downloads, where nothing starts until you approve it and nothing installs until you confirm.
+    /// </summary>
+    public void AnnounceRelease(Core.XSEmu.ReleaseAnalysis a)
+    {
+        var (title, message, kind) = a.Kind switch
+        {
+            Core.XSEmu.ReleaseKind.ContainsCore => ($"XSEmu {a.Tag} contains the Core",
+                $"{a.Evidence} Open Core Readiness or Downloads to download it; it is checked against GitHub's SHA-256 and installed only after you confirm. Nothing runs by itself.", ToastKind.Success),
+            Core.XSEmu.ReleaseKind.LauncherOnly => ($"XSEmu {a.Tag}: launcher only",
+                "This release doesn't contain xsemu-core.exe, so games still can't run through official XSEmu.", ToastKind.Info),
+            Core.XSEmu.ReleaseKind.Incompatible => ($"XSEmu {a.Tag} is incompatible", a.Notes.FirstOrDefault() ?? a.Evidence, ToastKind.Warning),
+            _ => ($"New XSEmu release {a.Tag}", "Its contents couldn't be read yet. " + a.Evidence, ToastKind.Info),
+        };
+        Notify(title, message, kind);
+        if (a.Kind == Core.XSEmu.ReleaseKind.ContainsCore) Banner = $"{title}. Open Core Readiness to review and download it.";
+        Services.Settings.Update(s => s.LastNotifiedTag = a.Tag);
     }
 
     partial void OnSelectedSectionChanged(NavItem? value)
@@ -194,5 +234,13 @@ public static class Icons
     public static readonly Geometry Chip = Geometry.Parse("M7,7 H17 V17 H7 Z M9,2 H11 V6 H9 Z M13,2 H15 V6 H13 Z M9,18 H11 V22 H9 Z M13,18 H15 V22 H13 Z M2,9 H6 V11 H2 Z M2,13 H6 V15 H2 Z M18,9 H22 V11 H18 Z M18,13 H22 V15 H18 Z");
     public static readonly Geometry Download = Geometry.Parse("M11,3 H13 V13 L16.5,9.5 L18,11 L12,17 L6,11 L7.5,9.5 L11,13 Z M4,19 H20 V21 H4 Z");
     public static readonly Geometry Pulse = Geometry.Parse("M2,11 H7 L9,6 L13,17 L15,11 H22 V13 H16.4 L13,21 L9,10 L8.4,13 H2 Z");
+    public static readonly Geometry Core = Geometry.Parse("M12,2 A10,10 0 1 1 11.99,2 Z M12,6 A6,6 0 1 0 12.01,6 Z M10,10 H14 V14 H10 Z");
+    public static readonly Geometry Search = Geometry.Parse("M10,3 A7,7 0 1 1 9.99,3 Z M10,5 A5,5 0 1 0 10.01,5 Z M15,14 L21,20 L19.6,21.4 L13.6,15.4 Z");
+    public static readonly Geometry Flask = Geometry.Parse("M9,2 H15 V4 H14 V9 L20,20 A1,1 0 0 1 19,22 H5 A1,1 0 0 1 4,20 L10,9 V4 H9 Z M8.5,15 L6.3,19 H17.7 L15.5,15 Z");
+    public static readonly Geometry Monitor = Geometry.Parse("M2,4 H22 V17 H2 Z M4,6 V15 H20 V6 Z M9,19 H15 V21 H9 Z");
+    public static readonly Geometry Memory = Geometry.Parse("M2,7 H22 V16 H2 Z M5,9 V14 H8 V9 Z M10,9 V14 H13 V9 Z M15,9 V14 H18 V9 Z M4,17 H6 V20 H4 Z M9,17 H11 V20 H9 Z M14,17 H16 V20 H14 Z M18,17 H20 V20 H18 Z");
+    public static readonly Geometry Pad = Geometry.Parse("M6,7 H18 A4,4 0 0 1 22,11 V15 A3,3 0 0 1 16.5,17 L15,15 H9 L7.5,17 A3,3 0 0 1 2,15 V11 A4,4 0 0 1 6,7 Z M6,10 V11 H5 V12 H6 V13 H7 V12 H8 V11 H7 V10 Z M16,10 A1,1 0 1 0 16.01,10 Z M18,12 A1,1 0 1 0 18.01,12 Z");
+    public static readonly Geometry Speaker = Geometry.Parse("M3,9 H7 L12,4 V20 L7,15 H3 Z M15,8 A5,5 0 0 1 15,16 L14,15 A3.5,3.5 0 0 0 14,9 Z M17,5 A9,9 0 0 1 17,19 L16,18 A7.5,7.5 0 0 0 16,6 Z");
+    public static readonly Geometry Wrench = Geometry.Parse("M14,3 A5,5 0 0 1 21,9 L18,9 L16,7 L16,4 Z M15,8 L4,19 A1.5,1.5 0 0 0 6,21 L17,10 Z");
     public static readonly Geometry Sliders = Geometry.Parse("M3,5 H13 V7 H3 Z M17,5 H21 V7 H17 Z M13,3 H17 V9 H13 Z M3,17 H7 V19 H3 Z M11,17 H21 V19 H11 Z M7,15 H11 V21 H7 Z M3,11 H15 V13 H3 Z M19,11 H21 V13 H19 Z M15,9 H19 V15 H15 Z");
 }

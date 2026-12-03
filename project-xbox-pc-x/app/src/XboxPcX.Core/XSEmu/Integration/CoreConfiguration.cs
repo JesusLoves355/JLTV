@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace XboxPcX.Core.XSEmu.Integration;
@@ -79,11 +80,26 @@ public static class CoreConfiguration
     private static string Format(JsonNode? v) => v switch
     {
         JsonValue jv when jv.TryGetValue<bool>(out var b) => b ? "true" : "false",
+        JsonValue jv when jv.TryGetValue<int>(out var i) => i.ToString(CultureInfo.InvariantCulture),
         JsonValue jv when jv.TryGetValue<long>(out var l) => l.ToString(CultureInfo.InvariantCulture),
         JsonValue jv when jv.TryGetValue<double>(out var d) => d.ToString("R", CultureInfo.InvariantCulture),
+        JsonValue jv when jv.TryGetValue<JsonElement>(out var e) && e.ValueKind == JsonValueKind.Number => e.GetRawText(),
+        JsonValue jv when jv.TryGetValue<JsonElement>(out var e) && e.ValueKind is JsonValueKind.True or JsonValueKind.False => e.GetBoolean() ? "true" : "false",
+        JsonValue jv when jv.TryGetValue<JsonElement>(out var e) && e.ValueKind == JsonValueKind.String => "\"" + e.GetString()!.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"",
         JsonValue jv when jv.TryGetValue<string>(out var s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"",
         _ => "\"\"",
     };
+
+    /// <summary>A JSON number as a double, whether it was created from an int, long, double or parsed JSON.</summary>
+    public static double? AsNumber(JsonNode? value)
+    {
+        if (value is not JsonValue v) return null;
+        if (v.TryGetValue<int>(out var i)) return i;
+        if (v.TryGetValue<long>(out var l)) return l;
+        if (v.TryGetValue<double>(out var d)) return d;
+        if (v.TryGetValue<System.Text.Json.JsonElement>(out var e) && e.ValueKind == System.Text.Json.JsonValueKind.Number) return e.GetDouble();
+        return null;
+    }
 
     /// <summary>Checks a value against the schema the Core published. Returns null when valid.</summary>
     public static string? Validate(CoreSettingSchema s, JsonNode? value)
@@ -92,7 +108,7 @@ public static class CoreConfiguration
         {
             case "bool": return value is JsonValue b && b.TryGetValue<bool>(out _) ? null : $"{s.Id} must be true or false.";
             case "int" or "float":
-                if (value is not JsonValue nv || !(nv.TryGetValue<double>(out var d) || (nv.TryGetValue<long>(out var l) && (d = l) == l))) return $"{s.Id} must be a number.";
+                if (AsNumber(value) is not { } d) return $"{s.Id} must be a number.";
                 if (s.Type == "int" && Math.Abs(d % 1) > 1e-9) return $"{s.Id} must be a whole number.";
                 if (s.Min is { } min && d < min) return $"{s.Id} must be at least {min}.";
                 if (s.Max is { } max && d > max) return $"{s.Id} must be at most {max}.";
