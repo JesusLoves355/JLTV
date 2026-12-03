@@ -1,0 +1,18 @@
+# Downloads and unpacked emulator builds stay local
+downloads/
+xsemu/
+*.part
+__pycache__/
+
+# Safety net: game packages, dumps, keys and firmware must never be committed
+*.xvc
+*.xvd
+*.msixvc
+*.xsp
+*.ekb
+*.cik
+*.key
+*.bin
+*.img
+*.iso
+testenv/games/

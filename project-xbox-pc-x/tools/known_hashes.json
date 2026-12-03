@@ -1,0 +1,12 @@
+{
+  "_comment": "Pinned SHA-256 of XSEmu release assets. Add an entry only after reading the release notes and checking the hash on the GitHub release page. Key: <owner/repo lowercased>@<tag>.",
+  "releases": {
+    "zortos293/xsemu@v0.4.0": {
+      "XSEmuLauncher-windows.zip": {
+        "sha256": "fbbe0bd80bc1c29bf3fdc4e1dd96cae61d75cf09209f6d5863e45b007bf8fb6f",
+        "source": "GitHub release page for v0.4.0, read 2026-12-03 (signed tag bf7d6be). Not yet cross-checked against the API digest: run 'verify_release.py check --tag v0.4.0' on your PC to confirm.",
+        "note": "The zip served by xsemu.org (XSEmuLauncher.zip, sha256 1c9ec045...) does NOT match this. Never use the xsemu.org download."
+      }
+    }
+  }
+}
