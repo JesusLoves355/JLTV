@@ -11,7 +11,10 @@ namespace XboxPcX.Core.Hardware;
 /// </summary>
 public static class GpuPreference
 {
-    public const string KeyPath = @"Software\Microsoft\DirectX\UserGpuPreferences";
+    public const string WindowsKeyPath = @"Software\Microsoft\DirectX\UserGpuPreferences";
+
+    /// <summary>The HKCU key used. Always Windows' own key in the app; tests point it at a scratch key so they never touch the user's settings.</summary>
+    public static string KeyPath { get; internal set; } = WindowsKeyPath;
     public const string HighPerformance = "GpuPreference=2;";
 
     public static bool IsSupported => OperatingSystem.IsWindows();

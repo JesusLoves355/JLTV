@@ -225,6 +225,8 @@ public class UiTests
     {
         var (w, vm, t) = Start();
         using var _ = t;
+        // This test is about persistence, not hardware: without this, the real scan on a capable PC turns animations on.
+        vm.Services.Settings.Update(s => s.AutoAdjustToHardware = false);
         await vm.InitializeAsync();
         vm.Navigate("hardware");
         await Settle();

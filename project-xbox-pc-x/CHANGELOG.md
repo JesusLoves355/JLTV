@@ -86,11 +86,28 @@ Everything from 0.5.1 is kept. The app now has 16 pages, grouped as XSEmu Core, 
 
 ### Tests
 
-- **150 automated tests**, up from 62:
-  - 143 pass on Linux
+- **158 automated tests**, up from 62:
+  - 151 pass on Linux
   - 7 are Windows-only: they're skipped on Linux, never counted as passed there, and run on Windows
   - details are in `test-results/`
-- **Fixed during this release:** whole-number setting values were rejected by the settings validator.
+- **Run on Windows** (the user's Acer Nitro V 16S, Windows 11 build 26300, 2026-12-03):
+  - The first run had 148 of 150 tests pass, and the `--self-test` exited with code 0.
+  - After the fixes below, all 151 tests passed there, with none skipped.
+- **Fixed during this release:**
+  - The settings validator rejected whole-number setting values.
+  - Windows: the Core session log stayed locked after a session ended. It's now closed when the session ends, and it can be read while the Core runs. *(Found on Windows.)*
+  - Windows: tests wrote "High performance" entries into the real Windows graphics settings. They now use a scratch registry key, and a guard test checks this. *(Found on Windows.)*
+  - The settings test depended on the PC's hardware. *(Found on Windows.)*
+  - A session could miss the Core's last messages:
+    - **Before:** it waited a fixed 100 ms after the Core exited.
+    - **Now:** it reads the control pipe until it closes, and gives a just-exited Core's connection 1 s to complete.
+    - **Test:** a new test fails without this fix.
+- **Hardware report fixes**, from the laptop's report:
+  - The Windows software renderer is no longer listed as a GPU.
+  - The ray tracing tier is shown by name ("Tier 1.2", not "12").
+  - The feature level check now asks for 12_2.
+  - VRAM shows the card's total from nvidia-smi next to what Windows can use.
+  - "Recommended" no longer appears twice in the heading.
 
 ## 0.5.1 (2026-12-03)
 

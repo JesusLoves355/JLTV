@@ -122,6 +122,14 @@ public static class GraphicsDiagnostics
     /// Creates a D3D12 device on the preferred adapter and makes it do real GPU work: a command queue, a committed
     /// buffer, a copy between buffers and a fence wait. Proves the driver and the GPU respond; it measures nothing about games.
     /// </summary>
+    /// <summary>Feature levels asked for, newest first. 12_2 must be listed explicitly: without it the check stops at 12_1.</summary>
+    public static readonly FeatureLevel[] KnownFeatureLevels =
+        { FeatureLevel.Level_12_2, FeatureLevel.Level_12_1, FeatureLevel.Level_12_0, FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 };
+
+    /// <summary>The highest feature level the device supports, as "12_2".</summary>
+    public static string MaxFeatureLevel(ID3D12Device device) =>
+        device.CheckMaxSupportedFeatureLevel(KnownFeatureLevels).ToString().Replace("Level_", "");
+
     public static GpuSelfTestResult SelfTest()
     {
         var steps = new List<GpuSelfTestStep>();
@@ -159,7 +167,7 @@ public static class GraphicsDiagnostics
             var ok = Step("Create device", () =>
             {
                 D3D12.D3D12CreateDevice(best, FeatureLevel.Level_12_0, out device).CheckError();
-                return $"Feature level {device!.CheckMaxSupportedFeatureLevel().ToString().Replace("Level_", "")}";
+                return $"Feature level {MaxFeatureLevel(device!)}";
             })
             && Step("Command queue", () => { queue = device!.CreateCommandQueue(new CommandQueueDescription(CommandListType.Direct)); return "Direct queue created"; })
             && Step("Allocate GPU memory", () =>

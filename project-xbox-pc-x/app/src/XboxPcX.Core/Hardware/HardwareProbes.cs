@@ -178,13 +178,15 @@ public sealed class WindowsHardwareProbe : IHardwareProbe
                     DedicatedVideoMemory = (long)(ulong)d.DedicatedVideoMemory,
                     IsSoftware = (d.Flags & AdapterFlags.Software) != 0,
                 };
+                // Windows' software rasterizer ("Microsoft Basic Render Driver") is not a graphics card; leave it out of the list.
+                if (gpu.IsSoftware) continue;
                 if (wmiDrivers.TryGetValue(gpu.Name, out var drv))
                     gpu.DriverVersion = gpu.VendorId == 0x10DE ? $"{NvidiaVersionFromWindows(drv)} ({drv})" : drv;
-                if (!gpu.IsSoftware && D3D12.D3D12CreateDevice(adapter, FeatureLevel.Level_11_0, out ID3D12Device? device).Success && device is not null)
+                if (D3D12.D3D12CreateDevice(adapter, FeatureLevel.Level_11_0, out ID3D12Device? device).Success && device is not null)
                 {
                     using (device)
                     {
-                        try { gpu.MaxFeatureLevel = device.CheckMaxSupportedFeatureLevel().ToString().Replace("Level_", ""); } catch { }
+                        try { gpu.MaxFeatureLevel = GraphicsDiagnostics.MaxFeatureLevel(device); } catch { }
                         foreach (var sm in new[] { ShaderModel.Model6_9, ShaderModel.Model6_8, ShaderModel.Model6_7, ShaderModel.Model6_6, ShaderModel.Model6_5, ShaderModel.Model6_4, ShaderModel.Model6_3, ShaderModel.Model6_2, ShaderModel.Model6_1, ShaderModel.Model6_0 })
                         {
                             try
@@ -196,7 +198,7 @@ public sealed class WindowsHardwareProbe : IHardwareProbe
                             catch { /* runtime doesn't know this model; try a lower one */ }
                         }
                         try { gpu.MeshShaderTier = (int)device.Options7.MeshShaderTier >= 10 ? (int)device.Options7.MeshShaderTier / 10 : (int)device.Options7.MeshShaderTier; } catch { }
-                        try { gpu.RaytracingTier = device.Options5.RaytracingTier.ToString(); } catch { }
+                        try { gpu.RaytracingTier = GpuInfo.RaytracingTierName((int)device.Options5.RaytracingTier); } catch { }
                         try { gpu.GpuUploadHeaps = device.Options16.GPUUploadHeapSupported; } catch { }
                     }
                 }
@@ -221,11 +223,10 @@ public sealed class WindowsHardwareProbe : IHardwareProbe
         var output = p.StandardOutput.ReadToEndAsync();
         if (!p.WaitForExit(8000)) { try { p.Kill(); } catch { } return; }
         var text = output.Result;
+        var nv = r.Gpus.Where(g => g.VendorId == 0x10DE).OrderByDescending(g => g.DedicatedVideoMemory).First();
         var bar = Regex.Match(text, @"BAR1 Memory Usage[\s\S]*?Total\s*:\s*(\d+)\s*MiB");
-        if (bar.Success)
-        {
-            var gpu = r.Gpus.Where(g => g.VendorId == 0x10DE).OrderByDescending(g => g.DedicatedVideoMemory).First();
-            gpu.Bar1Bytes = long.Parse(bar.Groups[1].Value) * 1024 * 1024;
-        }
+        if (bar.Success) nv.Bar1Bytes = long.Parse(bar.Groups[1].Value) * 1024 * 1024;
+        var fb = Regex.Match(text, @"FB Memory Usage[\s\S]*?Total\s*:\s*(\d+)\s*MiB");
+        if (fb.Success) nv.BoardMemoryBytes = long.Parse(fb.Groups[1].Value) * 1024 * 1024;
     }
 }

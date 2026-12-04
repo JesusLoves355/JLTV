@@ -473,9 +473,28 @@ public class CoreSessionTests
         });
         await using var s = new CoreSession(launcher, t.File("logs"));
         var result = await s.RunAsync(FakeInstall(t), game, null, CoreSessionMode.Run, CancellationToken.None);
-        Assert.True(result.Crashed);
+        Assert.True(result.Crashed, $"summary: {result.Summary}; error: {result.Error}; exit: {result.Exit?.Reason}");
         Assert.True(result.ReachedRunning);
         Assert.Equal(30, result.LastStats?.Fps);
+    }
+
+    [Fact]
+    public async Task Every_line_written_before_exit_is_counted_even_when_handling_is_slow()
+    {
+        using var t = new TempDir();
+        var game = Fixtures.MakeGameFolder(t.Path, "game");
+        var launcher = new FakeCoreLauncher(async (_, _, w) =>
+        {
+            await w.WriteLineAsync("""{"ev":"hello","proto":1}""");
+            for (var i = 0; i < 40; i++) await w.WriteLineAsync("""{"ev":"stats","fps":30}""");
+            await w.WriteLineAsync("""{"ev":"exit","code":0,"reason":"quit"}""");
+        });
+        await using var s = new CoreSession(launcher, t.File("logs"));
+        s.EventReceived += _ => Thread.Sleep(10); // 42 lines x 10 ms is far longer than any fixed grace period
+        var result = await s.RunAsync(FakeInstall(t), game, null, CoreSessionMode.Run, CancellationToken.None);
+        Assert.Equal(40, result.StatsCount);
+        Assert.Equal("quit", result.Exit?.Reason);
+        Assert.False(result.Crashed);
     }
 
     [Fact]
@@ -755,6 +774,29 @@ public class LabTests
 
 public class DiagnosticsParsingTests
 {
+    [Theory]
+    [InlineData(0, "Not supported")]
+    [InlineData(10, "Tier 1.0")]
+    [InlineData(11, "Tier 1.1")]
+    [InlineData(12, "Tier 1.2")] // newer than the enum the app ships with; was shown as "12" on the user's RTX 5060
+    public void Ray_tracing_tier_is_named_from_the_raw_d3d12_value(int raw, string expected)
+        => Assert.Equal(expected, XboxPcX.Core.Hardware.GpuInfo.RaytracingTierName(raw));
+
+    [Fact]
+    public void Vram_text_shows_card_memory_only_when_the_driver_reports_more()
+    {
+        var g = new XboxPcX.Core.Hardware.GpuInfo { DedicatedVideoMemory = 8_268_000_000L }; // what DXGI gave the RTX 5060 (7.7 GB)
+        Assert.Equal("7.7 GB", g.VramText);
+        g.BoardMemoryBytes = 8151L * 1024 * 1024; // nvidia-smi: 8151 MiB
+        Assert.Equal("7.7 GB usable (8.0 GB on the card)", g.VramText);
+        g.BoardMemoryBytes = g.DedicatedVideoMemory;
+        Assert.Equal("7.7 GB", g.VramText);
+    }
+
+    [Fact]
+    public void Feature_level_check_asks_for_12_2()
+        => Assert.Equal(Vortice.Direct3D.FeatureLevel.Level_12_2, XboxPcX.Core.Hardware.GraphicsDiagnostics.KnownFeatureLevels[0]);
+
     [Fact]
     public void Parses_proc_meminfo()
     {

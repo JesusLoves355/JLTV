@@ -88,7 +88,7 @@ public sealed partial class HardwareViewModel : PageViewModel
         sb.AppendLine($"CPU:      {r.CpuName}, {r.CpuCores} cores / {r.CpuThreads} threads{(r.CpuMaxMhz > 0 ? $", {r.CpuMaxMhz} MHz" : "")}; {string.Join(" ", r.CpuFeatures)}");
         sb.AppendLine($"RAM:      {r.InstalledRamGb:0.0} GB");
         foreach (var g in r.Gpus)
-            sb.AppendLine($"GPU:      {g.Name} ({g.Vendor}), {g.VramGb:0.0} GB, driver {g.DriverVersion}, FL {g.MaxFeatureLevel}, SM {g.ShaderModel}, mesh tier {g.MeshShaderTier}, RT {g.RaytracingTier}, upload heaps {g.GpuUploadHeaps}, ReBAR {g.ResizableBar}");
+            sb.AppendLine($"GPU:      {g.Name} ({g.Vendor}), {g.VramText}, driver {g.DriverVersion}, FL {g.MaxFeatureLevel}, SM {g.ShaderModel}, mesh tier {g.MeshShaderTier}, RT {g.RaytracingTier}, upload heaps {g.GpuUploadHeaps}, ReBAR {g.ResizableBar}");
         sb.AppendLine($"DirectX:  {r.DirectXSummary}");
         foreach (var d in r.Drives) sb.AppendLine($"Drive:    {d.Name} {d.Format} {d.FreeGb:0} GB free of {d.TotalGb:0} GB");
         if (score is not null)
@@ -98,7 +98,7 @@ public sealed partial class HardwareViewModel : PageViewModel
             sb.AppendLine(CompatibilityScore.Explanation);
         }
         var profile = HardwareProfile.Build(r);
-        sb.AppendLine().AppendLine($"Adjusted for this PC: {profile.Tier} - {profile.Summary}");
+        sb.AppendLine().AppendLine($"Adjusted for this PC: {profile.Summary}");
         sb.AppendLine($"  {profile.MinimumReason}");
         foreach (var a in profile.Adjustments) sb.AppendLine($"  {(a.Automatic ? "[auto]" : "      ")} {a.Name}: {a.Value} ({a.Reason})");
         foreach (var l in profile.Limits) sb.AppendLine($"  [limit] {l}");

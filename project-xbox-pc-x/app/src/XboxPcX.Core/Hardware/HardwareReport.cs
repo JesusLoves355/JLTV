@@ -17,7 +17,18 @@ public sealed class GpuInfo
     public long? Bar1Bytes { get; set; }
     public bool? ResizableBar => Bar1Bytes is null || DedicatedVideoMemory <= 0 ? null : Bar1Bytes >= DedicatedVideoMemory * 9 / 10;
 
+    /// <summary>Memory on the card as the driver reports it (nvidia-smi "FB Memory Usage" total). DXGI's dedicated figure is a little lower.</summary>
+    public long? BoardMemoryBytes { get; set; }
+
     public double VramGb => DedicatedVideoMemory / 1024d / 1024 / 1024;
+
+    /// <summary>"7.7 GB" or, when the driver reports more on the card than Windows offers, "7.7 GB usable (8.0 GB on the card)".</summary>
+    public string VramText => BoardMemoryBytes is { } b && b > DedicatedVideoMemory + (64L << 20)
+        ? $"{VramGb:0.0} GB usable ({b / 1073741824.0:0.0} GB on the card)"
+        : $"{VramGb:0.0} GB";
+
+    /// <summary>D3D12_RAYTRACING_TIER as a name: 0 → "Not supported", 10 → "Tier 1.0", 11 → "Tier 1.1", 12 → "Tier 1.2".</summary>
+    public static string RaytracingTierName(int raw) => raw <= 0 ? "Not supported" : $"Tier {raw / 10}.{raw % 10}";
     public bool D3D12Queried => ShaderModel is not null;
 
     public double? ShaderModelNumber =>

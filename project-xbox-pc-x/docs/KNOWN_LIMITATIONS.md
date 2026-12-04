@@ -11,5 +11,7 @@
   - CPU temperature: Windows doesn't expose it without vendor tools or admin rights.
   - GPU load and temperature on non-NVIDIA GPUs: the app uses nvidia-smi only.
 - **Input:** the app doesn't inject controller input into the Core. The Core reads devices itself through GameInput, as XSEmu's architecture describes.
-- **Windows testing:** some Windows-only features were built here on Linux, where they report "needs Windows". They are listed as VERIFIED or UNVERIFIED in `test-results/WINDOWS_RESULTS.md` in the release.
+- **Windows testing:** the Windows-only features were run on one PC: the user's Acer Nitro V 16S, Windows 11 build 26300, RTX 5060 Laptop GPU plus Radeon 780M.
+  - Other GPUs, other Windows builds and a connected controller are untested.
+  - Each feature's status is in `test-results/WINDOWS_RESULTS.md` in the release.
 - **The exe is unsigned**, so SmartScreen warns once.

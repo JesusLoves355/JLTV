@@ -57,6 +57,17 @@ public sealed class ControlPipeServer : IAsyncDisposable
         Disconnected?.Invoke();
     }
 
+    /// <summary>
+    /// After the Core process has exited, waits until every line it wrote has been read (the pipe reports end of stream),
+    /// up to <paramref name="timeout"/>. Returns false if the reader was still busy when time ran out.
+    /// </summary>
+    public async Task<bool> DrainAsync(TimeSpan timeout)
+    {
+        if (_reader is null) return true;
+        try { await _reader.WaitAsync(timeout).ConfigureAwait(false); return true; }
+        catch (TimeoutException) { return false; }
+    }
+
     public async Task<bool> SendAsync(string jsonLine)
     {
         if (_writer is null || !_pipe.IsConnected) return false;

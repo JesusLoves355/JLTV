@@ -170,7 +170,7 @@
                 <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                   <Grid.Styles><Style Selector="TextBlock"><Setter Property="Margin" Value="0,3" /></Style></Grid.Styles>
                   <TextBlock Classes="muted" Text="Vendor" /><TextBlock Grid.Column="1" Text="{Binding Vendor}" />
-                  <TextBlock Grid.Row="1" Classes="muted" Text="Dedicated VRAM" /><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding VramGb, StringFormat='{}{0:0.0} GB'}" />
+                  <TextBlock Grid.Row="1" Classes="muted" Text="Dedicated VRAM" /><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding VramText}" />
                   <TextBlock Grid.Row="2" Classes="muted" Text="Driver" /><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DriverVersion, TargetNullValue='not detected'}" />
                   <TextBlock Grid.Row="3" Classes="muted" Text="Max feature level" /><TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding MaxFeatureLevel, TargetNullValue='not queried'}" />
                   <TextBlock Grid.Row="4" Classes="muted" Text="Shader Model" /><TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding ShaderModel, TargetNullValue='not queried'}" />

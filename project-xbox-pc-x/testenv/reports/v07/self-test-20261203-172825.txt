@@ -1,0 +1,15 @@
+PROJECT XBOX PC X 0.7.0 self-test, 2026-12-03 17:28
+[PASS] Hardware scan: AMD Ryzen 7 260 w/ Radeon 780M Graphics; 32 GB; GPUs: NVIDIA GeForce RTX 5060 Laptop GPU 7.7 GB SM 6.8, AMD Radeon 780M Graphics 0.4 GB SM 6.8, Microsoft Basic Render Driver 0 GB SM ; errors: 0
+[PASS] Memory: 31.3 GB visible, 12.7 GB available, commit 25.5/46.8 GB (GlobalMemoryStatusEx + GetPerformanceInfo)
+[PASS] CPU architecture: Native x64: matches the Xbox Series X|S CPU architecture.
+[PASS] CPU usage sampler: 20.1%
+[PASS] Allocation test (1 GB): Committed and touched 1.00 GB in 102 ms (9.8 GB/s), then freed it.
+[PASS] DXGI adapters: NVIDIA GeForce RTX 5060 Laptop GPU: 7.7 GB VRAM, 15.7 GB shared, budget 7.0 GB; AMD Radeon 780M Graphics: 0.4 GB VRAM, 15.7 GB shared, budget 15.3 GB; Microsoft Basic Render Driver: 0.0 GB VRAM, 15.7 GB shared, budget 14.9 GB
+[PASS] Preferred GPU: should use NVIDIA GeForce RTX 5060 Laptop GPU; Windows high-performance: NVIDIA GeForce RTX 5060 Laptop GPU; default: NVIDIA GeForce RTX 5060 Laptop GPU
+[PASS] Direct3D 12 self-test: NVIDIA GeForce RTX 5060 Laptop GPU: Direct3D 12 device, queue, memory, GPU work and fence all worked. Create device ok (140.8 ms); Command queue ok (38.4 ms); Allocate GPU memory ok (66.5 ms); Texture ok (0.9 ms); Render target ok (1.6 ms); Record and submit GPU work ok (3.1 ms); Fence wait ok (0.6 ms); Shader compiler ok (3.7 ms)
+[PASS] Audio (WASAPI): 8 output(s); default Headphones (Fosi Audio BT20A PRO) 48000 Hz, Shared mode: 44.1 kHz no  48 kHz yes  96 kHz no; 
+[PASS] Controllers (XInput): 0 of 4 slots connected
+[PASS] GPU monitor (nvidia-smi): load 1%, 48 °C, 1762 / 8151 MiB
+[PASS] XSEmu release check: latest v0.5.2: Launcher only: games still can't run. File list read (XSEmuLauncher-windows.zip): no xsemu-core.exe.
+[INFO] Core dependencies: Windows x64=Pass; Windows 11 24H2+=Pass; Direct3D 12, Shader Model 6.6, mesh shaders=Pass; Direct3D 12 runtime=Pass; GameInput (controller input)=Pass; XAudio2 2.9 (audio)=Pass; D3D shader compiler=Pass; 16 GB RAM=Pass; 8 GB video memory=Pass; Commit headroom=Pass; Free disk space=Partial
+[INFO] Core readiness: CORE NOT RELEASED: The XSEmu Core isn't released

@@ -147,7 +147,8 @@ public sealed class CoreSession : IAsyncDisposable
         var result = Result = new CoreSessionResult { StartedAt = DateTimeOffset.Now, Mode = mode, GameFolder = gameFolder };
         Directory.CreateDirectory(_logDir);
         result.LogPath = Path.Combine(_logDir, $"core-{result.StartedAt:yyyyMMdd-HHmmss}-{mode}.log");
-        _log = new StreamWriter(result.LogPath, false, new UTF8Encoding(false)) { AutoFlush = true };
+        // FileShare.ReadWrite: log viewers that open with write sharing can follow it while the Core runs.
+        _log = new StreamWriter(new FileStream(result.LogPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite), new UTF8Encoding(false)) { AutoFlush = true };
         WriteLog($"PROJECT XBOX PC X Core session; install {install.Label}; mode {mode}; game {gameFolder ?? "(none)"}");
 
         _pipe = new ControlPipeServer();
@@ -175,6 +176,7 @@ public sealed class CoreSession : IAsyncDisposable
             _process.OutputLine += l => WriteLog("out " + l);
             var connect = _pipe.WaitForCoreAsync(ConnectTimeout, ct);
             var exited = _process.WaitForExitAsync(ct);
+            _ = connect.ContinueWith(c => _ = c.Exception, TaskContinuationOptions.OnlyOnFaulted); // observed even if the Core exits first
             if (await Task.WhenAny(connect, exited).ConfigureAwait(false) == connect)
             {
                 await connect.ConfigureAwait(false);
@@ -188,6 +190,14 @@ public sealed class CoreSession : IAsyncDisposable
             }
             await exited.ConfigureAwait(false);
             result.ProcessExitCode = _process.ExitCode;
+            if (!result.PipeConnected)
+            {
+                // A Core that connects, writes and exits quickly can finish before the connection is seen here.
+                // Give the accept a moment to complete so its lines are still read; a Core that never connected times out quietly.
+                if (await Task.WhenAny(connect, Task.Delay(TimeSpan.FromSeconds(1), CancellationToken.None)).ConfigureAwait(false) == connect
+                    && connect.IsCompletedSuccessfully)
+                    result.PipeConnected = true;
+            }
         }
         catch (TimeoutException ex) { result.Error = ex.Message; _process?.KillTree(); }
         catch (OperationCanceledException) { result.Error = "Cancelled."; await StopAsync().ConfigureAwait(false); }
@@ -195,11 +205,15 @@ public sealed class CoreSession : IAsyncDisposable
         { result.Error = ex.Message; _process?.KillTree(); }
         finally
         {
-            await Task.Delay(100, CancellationToken.None).ConfigureAwait(false); // let the last pipe lines arrive
+            // Read every line the Core wrote before it exited (exit, final stats) before judging the session.
+            if (_pipe is not null && !await _pipe.DrainAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false))
+                WriteLog("warn control pipe still open 2 s after the Core exited; later lines are not counted");
             result.EndedAt = DateTimeOffset.Now;
             result.Crashed = result.Error is null && (result.Exit is null || result.Exit.IsFailure)
                              && !(mode == CoreSessionMode.InitDiagnostic && result.Hello is not null && result.Exit is null && _stopRequested);
             WriteLog($"end {result.Summary}; process exit code {result.ProcessExitCode?.ToString() ?? "?"}");
+            // The session is over: close the log so it can be read (Windows refuses File.ReadAllText while a writer holds it).
+            lock (_logLock) { _log?.Dispose(); _log = null; }
             Log.Write(result.Crashed || result.Error is not null ? LogLevel.Warning : LogLevel.Info, "Core", $"Session ({mode}): {result.Summary}");
         }
         return result;
