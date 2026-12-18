@@ -1,0 +1,426 @@
+<title>Driftlands</title>
+<meta name="claude:search" content="Driftlands is an original 3D block-building adventure set on floating islands above a sea of clouds. Players walk, jump, break and place blocks, build bridges between islands, bounce on cloud blocks and collect sky crystals. It looks like a bright voxel sandbox with blue sky, green islands and drifting clouds, and works with keyboard and mouse or touch controls.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#14324f;--accent:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:linear-gradient(#2f6fd0 0%,#7fbaf2 45%,#d9eeff 75%,#eef7ff 100%);color:#fff;font:16px/1.4 Fredoka,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}
+#cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #0008}
+#cross:before{left:10px;top:2px;width:2px;height:18px}#cross:after{top:10px;left:2px;height:2px;width:18px}
+#top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pill{background:#0c2a4acc;border:2px solid #ffffff33;border-radius:14px;padding:8px 14px;font-weight:600;text-shadow:0 1px 0 #0006}
+#crys b{color:#7ff0ff}
+#nav{display:flex;align-items:center;gap:8px}
+#arrow{width:22px;height:22px;transition:transform .1s}
+#bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:6px;pointer-events:auto}
+.slot{width:54px;height:58px;border-radius:12px;background:#0c2a4acc;border:3px solid #ffffff30;display:grid;place-items:center;position:relative;cursor:pointer;padding:0}
+.slot.on{border-color:var(--accent);transform:translateY(-4px)}
+.slot i{width:26px;height:26px;border-radius:5px;display:block;box-shadow:inset 0 -6px 0 #0003,inset 0 3px 0 #fff3}
+.slot span{position:absolute;right:5px;bottom:2px;font-size:13px;font-weight:700;color:#fff}
+.slot em{position:absolute;left:5px;top:1px;font-size:11px;font-style:normal;opacity:.7}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:22px;font-weight:700;text-shadow:0 2px 6px #0008;opacity:0;transition:opacity .3s;text-align:center;padding-inline:16px}
+#toast.show{opacity:1}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#0b2b5599,#0b2b5533);padding:24px max(5vw,16px)}
+#menu[hidden]{display:none}
+#card{max-width:520px;text-align:center}
+#card h1{font-size:clamp(44px,11vw,76px);line-height:1;margin:0 0 6px;letter-spacing:.5px;text-shadow:0 4px 0 #1b4f8f,0 8px 24px #0006}
+#card p{font-size:18px;margin:0 auto 20px;max-width:30em;text-shadow:0 1px 3px #0008}
+#play{font:700 22px Fredoka,system-ui,sans-serif;background:var(--accent);color:#3a2a00;border:0;border-radius:16px;padding:14px 44px;box-shadow:0 6px 0 #c79a00;cursor:pointer;min-height:44px}
+#play:active{transform:translateY(3px);box-shadow:0 3px 0 #c79a00}
+#play:focus-visible,.slot:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#keys{margin-top:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;font-size:15px;text-align:left;background:#0c2a4a99;border-radius:14px;padding:14px 18px}
+#keys b{color:var(--accent);font-weight:700}
+#touch{position:fixed;inset:0;pointer-events:none;display:none}
+.touch #touch{display:block}.touch #keys .k{display:none}#keys .t{display:none}.touch #keys .t{display:block}
+#stick{position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 96px);width:130px;height:130px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff55;pointer-events:auto}
+#knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#ffffffaa}
+#btns{position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 96px);display:grid;grid-template-columns:repeat(2,64px);gap:12px;pointer-events:auto}
+#btns button{width:64px;height:64px;border-radius:50%;border:2px solid #ffffff66;background:#0c2a4aaa;color:#fff;font:700 13px Fredoka,system-ui,sans-serif}
+#btns button:active{background:#ffd23faa;color:#3a2a00}
+@media(max-width:600px){.slot{width:44px;height:50px}.slot i{width:20px;height:20px}#bar{gap:4px}.pill{padding:6px 10px;font-size:14px}}
+</style>
+
+<div id="hud">
+  <div id="cross"></div>
+  <div id="top">
+    <div class="pill" id="crys">Sky crystals <b id="cc">0</b> / <span id="ct">0</span></div>
+    <div class="pill" id="nav"><svg id="arrow" viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="#7ff0ff" stroke="#0c2a4a" stroke-width="1.5"/></svg><span id="dist">–</span></div>
+  </div>
+  <div id="toast"></div>
+  <div id="bar"></div>
+</div>
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <div id="btns"><button id="bPlace">Place</button><button id="bJump">Jump</button><button id="bBreak">Break</button><button id="bMenu">Menu</button></div>
+</div>
+<div id="menu">
+  <div id="card">
+    <h1>Driftlands</h1>
+    <p>Islands adrift above the clouds. Build bridges, bounce on cloud blocks and recover every sky crystal before you fall.</p>
+    <button id="play">Play</button>
+    <div id="keys">
+      <div class="k"><b>WASD</b> move</div><div class="k"><b>Mouse</b> look</div>
+      <div class="k"><b>Space</b> jump</div><div class="k"><b>Shift</b> sprint</div>
+      <div class="k"><b>Left click</b> break</div><div class="k"><b>Right click</b> place</div>
+      <div class="k"><b>1–7 / wheel</b> pick block</div><div class="k"><b>Esc</b> pause</div>
+      <div class="t"><b>Left stick</b> move</div><div class="t"><b>Drag right side</b> look</div>
+      <div class="t"><b>Break / Place</b> aim with the cross</div><div class="t"><b>Cloud blocks</b> bounce you high</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const SX=192,SY=64,SZ=192,CS=16;
+const AIR=0,GRASS=1,DIRT=2,STONE=3,WOOD=4,LEAF=5,PLANK=6,CRYSTAL=7,CLOUD=8;
+const COL={1:[0x6c,0xc2,0x4a],2:[0x8b,0x6b,0x45],3:[0x8d,0x95,0xa6],4:[0x7a,0x52,0x30],5:[0x3f,0x9a,0x4a],6:[0xd1,0xa8,0x6a],7:[0x7f,0xf0,0xff],8:[0xf2,0xf6,0xff]};
+const GRASS_SIDE=[0x6f,0x8c,0x3c];
+const NAMES={1:'Grass',2:'Dirt',3:'Stone',4:'Wood',5:'Leaves',6:'Planks',8:'Cloud'};
+const SLOTS=[PLANK,CLOUD,STONE,DIRT,GRASS,WOOD,LEAF];
+const world=new Uint8Array(SX*SY*SZ);
+const idx=(x,y,z)=>x+SX*(z+SZ*y);
+const inb=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<SX&&y<SY&&z<SZ;
+const get=(x,y,z)=>inb(x,y,z)?world[idx(x,y,z)]:AIR;
+const solid=(x,y,z)=>get(x,y,z)!==AIR;
+
+// ---------- seeded noise
+let seed=20261218;
+const rng=(()=>{let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}})();
+const hash=(x,y,z)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,2147483647)+seed;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+const lerp=(a,b,t)=>a+(b-a)*t, sm=t=>t*t*(3-2*t);
+function vnoise(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=sm(x-xi),zf=sm(z-zi);
+  return lerp(lerp(hash(xi,0,zi),hash(xi+1,0,zi),xf),lerp(hash(xi,0,zi+1),hash(xi+1,0,zi+1),xf),zf)}
+const fbm=(x,z)=>vnoise(x,z)*.6+vnoise(x*2.1,z*2.1)*.3+vnoise(x*4.3,z*4.3)*.1;
+
+// ---------- world generation
+const islands=[],crystals=[];
+function genIsland(cx,cz,top,r,home){
+  for(let x=Math.floor(cx-r*1.5);x<=cx+r*1.5;x++)for(let z=Math.floor(cz-r*1.5);z<=cz+r*1.5;z++){
+    if(x<1||z<1||x>=SX-1||z>=SZ-1)continue;
+    const d=Math.hypot(x-cx,z-cz)/r+(fbm(x*.09,z*.09)-.5)*.7;
+    if(d>=1)continue;
+    const h=top+Math.round((fbm(x*.07+50,z*.07)-.5)*4*(1-d));
+    const depth=Math.round(Math.pow(1-d,.75)*r*1.5+2+fbm(x*.3,z*.3)*3);
+    for(let y=Math.max(1,h-depth);y<=h&&y<SY-8;y++){
+      world[idx(x,y,z)]=y===h?GRASS:y>=h-2?DIRT:STONE;
+    }
+  }
+  const surface=(x,z)=>{for(let y=SY-1;y>0;y--)if(get(x,y,z)===GRASS)return y;return -1};
+  const trees=home?2:Math.floor(r/3)+1;
+  for(let t=0,tries=0;t<trees&&tries<40;tries++){
+    const a=rng()*Math.PI*2,rr=rng()*r*.7,x=Math.round(cx+Math.cos(a)*rr),z=Math.round(cz+Math.sin(a)*rr);
+    if(home&&Math.hypot(x-cx,z-cz)<4)continue;
+    const y=surface(x,z);if(y<0)continue;
+    const th=4+Math.floor(rng()*2);
+    for(let i=1;i<=th;i++)world[idx(x,y+i,z)]=WOOD;
+    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=-1;dy<=2;dy++){
+      if(dx*dx+dz*dz+dy*dy*1.5>6||!inb(x+dx,y+th+dy,z+dz))continue;
+      if(get(x+dx,y+th+dy,z+dz)===AIR)world[idx(x+dx,y+th+dy,z+dz)]=LEAF;
+    }
+    t++;
+  }
+  if(!home){
+    for(let tries=0;tries<30;tries++){
+      const a=rng()*Math.PI*2,rr=rng()*r*.5,x=Math.round(cx+Math.cos(a)*rr),z=Math.round(cz+Math.sin(a)*rr);
+      const y=surface(x,z);if(y<0||get(x,y+1,z)!==AIR)continue;
+      world[idx(x,y+1,z)]=CRYSTAL;crystals.push([x,y+1,z]);break;
+    }
+  }
+}
+function generate(){
+  world.fill(0);islands.length=0;crystals.length=0;
+  islands.push({cx:SX/2,cz:SZ/2,top:30,r:9,home:true});
+  for(let tries=0;islands.length<13&&tries<600;tries++){
+    const r=5+rng()*6,cx=14+rng()*(SX-28),cz=14+rng()*(SZ-28),top=18+Math.floor(rng()*26);
+    if(islands.some(o=>Math.hypot(o.cx-cx,o.cz-cz)<o.r+r+7))continue;
+    islands.push({cx,cz,top,r});
+  }
+  // keep a reachable chain: sort by distance from home
+  for(const o of islands)genIsland(Math.round(o.cx),Math.round(o.cz),o.top,o.r,!!o.home);
+  // drifting cloud pads (bounce blocks) between islands
+  for(let i=0;i<22;i++){
+    const x=10+Math.floor(rng()*(SX-20)),z=10+Math.floor(rng()*(SZ-20)),y=14+Math.floor(rng()*30);
+    if(islands.some(o=>Math.hypot(o.cx-x,o.cz-z)<o.r+3))continue;
+    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)if(rng()<.8&&get(x+dx,y,z+dz)===AIR)world[idx(x+dx,y,z+dz)]=CLOUD;
+  }
+}
+
+// ---------- three.js scene
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setClearColor(0x000000,0);
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0xd9eeff,45,150);
+const camera=new THREE.PerspectiveCamera(72,1,.08,400);
+camera.rotation.order='YXZ';
+const mat=new THREE.MeshBasicMaterial({vertexColors:true});
+const chunks=new Map();
+const FACES=[
+ {n:[1,0,0],c:[[1,0,0],[1,1,0],[1,1,1],[1,0,1]],s:.82},
+ {n:[-1,0,0],c:[[0,0,1],[0,1,1],[0,1,0],[0,0,0]],s:.78},
+ {n:[0,1,0],c:[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],s:1},
+ {n:[0,-1,0],c:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],s:.55},
+ {n:[0,0,1],c:[[1,0,1],[1,1,1],[0,1,1],[0,0,1]],s:.7},
+ {n:[0,0,-1],c:[[0,0,0],[0,1,0],[1,1,0],[1,0,0]],s:.74}];
+const AO=[.5,.68,.84,1];
+function buildChunk(cx,cy,cz){
+  const key=cx+','+cy+','+cz,old=chunks.get(key);
+  if(old){scene.remove(old);old.geometry.dispose();chunks.delete(key)}
+  const pos=[],col=[],ind=[];
+  for(let y=cy*CS;y<cy*CS+CS;y++)for(let z=cz*CS;z<cz*CS+CS;z++)for(let x=cx*CS;x<cx*CS+CS;x++){
+    const b=get(x,y,z);if(!b)continue;
+    const tint=.94+hash(x,y,z)*.12;
+    for(const f of FACES){
+      const nx=x+f.n[0],ny=y+f.n[1],nz=z+f.n[2];
+      if(solid(nx,ny,nz))continue;
+      const base=b===GRASS&&f.n[1]!==1?(f.n[1]===-1?COL[DIRT]:GRASS_SIDE):COL[b];
+      const glow=b===CRYSTAL?1:f.s;
+      const ax=f.n[0]?0:f.n[1]?1:2,u=(ax+1)%3,v=(ax+2)%3,start=pos.length/3,aos=[];
+      for(const c of f.c){
+        const du=c[u]*2-1,dv=c[v]*2-1,p=[nx,ny,nz];
+        const a=[...p];a[u]+=du;const bb=[...p];bb[v]+=dv;const cc=[...p];cc[u]+=du;cc[v]+=dv;
+        const s1=solid(...a)?1:0,s2=solid(...bb)?1:0,s3=solid(...cc)?1:0;
+        const ao=b===CRYSTAL?3:(s1&&s2?0:3-(s1+s2+s3));aos.push(ao);
+        pos.push(x+c[0],y+c[1],z+c[2]);
+        const k=glow*AO[ao]*tint/255;
+        col.push(base[0]*k,base[1]*k,base[2]*k);
+      }
+      if(aos[0]+aos[2]<aos[1]+aos[3])ind.push(start+1,start+2,start+3,start+1,start+3,start);
+      else ind.push(start,start+1,start+2,start,start+2,start+3);
+    }
+  }
+  if(!pos.length)return;
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.setIndex(ind);
+  const m=new THREE.Mesh(g,mat);scene.add(m);chunks.set(key,m);
+}
+function buildAll(){for(const [,m] of chunks){scene.remove(m);m.geometry.dispose()}chunks.clear();
+  for(let cy=0;cy<SY/CS;cy++)for(let cz=0;cz<SZ/CS;cz++)for(let cx=0;cx<SX/CS;cx++)buildChunk(cx,cy,cz)}
+function rebuildAround(x,y,z){
+  const set=new Set();
+  for(const [dx,dy,dz] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){
+    const X=x+dx,Y=y+dy,Z=z+dz;if(!inb(X,Y,Z))continue;
+    set.add(Math.floor(X/CS)+','+Math.floor(Y/CS)+','+Math.floor(Z/CS));
+  }
+  for(const k of set){const [a,b,c]=k.split(',').map(Number);buildChunk(a,b,c)}
+}
+
+// sea of clouds and drifting puffs
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),new THREE.MeshBasicMaterial({color:0xf4f8ff}));
+sea.rotation.x=-Math.PI/2;sea.position.set(SX/2,-8,SZ/2);scene.add(sea);
+const puffMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.88});
+const puffs=[];
+for(let i=0;i<26;i++){
+  const g=new THREE.Group(),n=3+Math.floor(rng()*4);
+  for(let j=0;j<n;j++){const s=4+rng()*7;const m=new THREE.Mesh(new THREE.BoxGeometry(s*1.6,s*.45,s),puffMat);m.position.set(j*s*.9-n*2,rng()*1.5,rng()*4-2);g.add(m)}
+  g.position.set(rng()*SX*2-SX/2,rng()<.5?-2+rng()*6:56+rng()*14,rng()*SZ*2-SZ/2);
+  g.userData.v=.6+rng()*1.2;scene.add(g);puffs.push(g);
+}
+const hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004,1.004,1.004)),new THREE.LineBasicMaterial({color:0x14324f}));
+hl.visible=false;scene.add(hl);
+
+// ---------- player
+const P={x:SX/2+.5,y:34,z:SZ/2+.5,vx:0,vy:0,vz:0,yaw:Math.PI*.75,pitch:-.15,ground:false};
+const HW=.3,HH=1.75,EYE=1.6;
+let inv={},sel=0,found=0,started=false,won=false,edits=new Map();
+function resetInv(){inv={[PLANK]:48,[CLOUD]:6,[STONE]:0,[DIRT]:0,[GRASS]:0,[WOOD]:0,[LEAF]:0}}
+resetInv();
+function hits(px,py,pz){
+  for(let x=Math.floor(px-HW);x<=Math.floor(px+HW);x++)for(let y=Math.floor(py);y<=Math.floor(py+HH);y++)for(let z=Math.floor(pz-HW);z<=Math.floor(pz+HW);z++)if(solid(x,y,z))return true;
+  return false;
+}
+function spawn(){
+  const h=islands[0];let y=SY-2;const x=Math.floor(h.cx),z=Math.floor(h.cz)+2;
+  while(y>1&&!solid(x,y-1,z))y--;
+  P.x=x+.5;P.z=z+.5;P.y=y;P.vx=P.vy=P.vz=0;
+}
+
+// ---------- input
+const keys={};let lookDX=0,lookDY=0;const touch='ontouchstart' in window||navigator.maxTouchPoints>0;
+if(touch)document.documentElement.classList.add('touch');
+const menu=document.getElementById('menu'),playBtn=document.getElementById('play');
+function lock(){try{const p=renderer.domElement.requestPointerLock?.();p?.catch?.(()=>{})}catch(e){}}
+function startGame(){menu.hidden=true;started=true;if(!touch)lock()}
+playBtn.onclick=startGame;
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&started&&!touch){menu.hidden=false;playBtn.textContent='Resume'}});
+addEventListener('keydown',e=>{keys[e.code]=true;
+  if(/^Digit[1-7]$/.test(e.code)){sel=+e.code.slice(5)-1;drawBar()}
+  if(e.code==='Space')e.preventDefault();
+  if(e.code==='Escape'&&touch){menu.hidden=false;playBtn.textContent='Resume'}});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('wheel',e=>{if(!started)return;sel=(sel+(e.deltaY>0?1:SLOTS.length-1))%SLOTS.length;drawBar()},{passive:true});
+let drag=null;
+renderer.domElement.addEventListener('mousedown',e=>{
+  if(!started||touch)return;
+  if(document.pointerLockElement){if(e.button===0)act(false);if(e.button===2)act(true);return}
+  drag={x:e.clientX,y:e.clientY,b:e.button,moved:0};
+});
+addEventListener('mousemove',e=>{
+  if(document.pointerLockElement){lookDX+=e.movementX;lookDY+=e.movementY}
+  else if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);lookDX+=dx*1.6;lookDY+=dy*1.6;drag.x=e.clientX;drag.y=e.clientY}
+});
+addEventListener('mouseup',()=>{if(drag&&drag.moved<6)act(drag.b===2);drag=null});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+
+// touch: joystick + look + buttons
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');
+let joy={id:null,x:0,y:0},look={id:null,x:0,y:0};
+stick.addEventListener('touchstart',e=>{const t=e.changedTouches[0];joy.id=t.identifier;moveJoy(t);e.preventDefault()},{passive:false});
+function moveJoy(t){const r=stick.getBoundingClientRect();let dx=t.clientX-(r.left+r.width/2),dy=t.clientY-(r.top+r.height/2);const m=Math.hypot(dx,dy),max=50;if(m>max){dx*=max/m;dy*=max/m}
+  joy.x=dx/max;joy.y=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
+renderer.domElement.addEventListener('touchstart',e=>{for(const t of e.changedTouches)if(look.id===null){look={id:t.identifier,x:t.clientX,y:t.clientY}}e.preventDefault()},{passive:false});
+addEventListener('touchmove',e=>{for(const t of e.changedTouches){
+  if(t.identifier===joy.id)moveJoy(t);
+  if(t.identifier===look.id){lookDX+=(t.clientX-look.x)*2.2;lookDY+=(t.clientY-look.y)*2.2;look.x=t.clientX;look.y=t.clientY}}
+  e.preventDefault()},{passive:false});
+addEventListener('touchend',e=>{for(const t of e.changedTouches){
+  if(t.identifier===joy.id){joy={id:null,x:0,y:0};knob.style.transform=''}
+  if(t.identifier===look.id)look.id=null}});
+addEventListener('touchcancel',()=>{joy={id:null,x:0,y:0};knob.style.transform='';look.id=null});
+const tap=(id,fn)=>document.getElementById(id).addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fn()},{passive:false});
+tap('bJump',()=>{keys.TouchJump=true;setTimeout(()=>keys.TouchJump=false,180)});
+tap('bBreak',()=>act(false));tap('bPlace',()=>act(true));
+tap('bMenu',()=>{menu.hidden=false;playBtn.textContent='Resume'});
+
+// ---------- hotbar & HUD
+const bar=document.getElementById('bar');
+const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
+function drawBar(){
+  bar.innerHTML=SLOTS.map((b,i)=>`<button class="slot${i===sel?' on':''}" data-i="${i}" title="${NAMES[b]}" aria-label="${NAMES[b]}"><em>${i+1}</em><i style="background:${hex(COL[b])}"></i><span>${inv[b]||0}</span></button>`).join('');
+}
+bar.addEventListener('click',e=>{const b=e.target.closest('.slot');if(b){sel=+b.dataset.i;drawBar()}});
+bar.addEventListener('touchstart',e=>{const b=e.target.closest('.slot');if(b){sel=+b.dataset.i;drawBar();e.preventDefault()}},{passive:false});
+const toastEl=document.getElementById('toast');let toastT=0;
+function toast(t,ms=1800){toastEl.textContent=t;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),ms)}
+const ccEl=document.getElementById('cc'),ctEl=document.getElementById('ct'),distEl=document.getElementById('dist'),arrow=document.getElementById('arrow');
+
+// ---------- block interaction (voxel ray march)
+function ray(){
+  const o=camera.position,d=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);
+  let x=Math.floor(o.x),y=Math.floor(o.y),z=Math.floor(o.z);
+  const sx=Math.sign(d.x),sy=Math.sign(d.y),sz=Math.sign(d.z);
+  const tdx=Math.abs(1/d.x),tdy=Math.abs(1/d.y),tdz=Math.abs(1/d.z);
+  let tx=(sx>0?x+1-o.x:o.x-x)*tdx,ty=(sy>0?y+1-o.y:o.y-y)*tdy,tz=(sz>0?z+1-o.z:o.z-z)*tdz;
+  let px=x,py=y,pz=z,t=0;
+  while(t<6){
+    if(solid(x,y,z))return{x,y,z,px,py,pz};
+    px=x;py=y;pz=z;
+    if(tx<ty&&tx<tz){x+=sx;t=tx;tx+=tdx}else if(ty<tz){y+=sy;t=ty;ty+=tdy}else{z+=sz;t=tz;tz+=tdz}
+  }
+  return null;
+}
+function setBlock(x,y,z,b){world[idx(x,y,z)]=b;edits.set(idx(x,y,z),b);rebuildAround(x,y,z)}
+function act(place){
+  if(!started||won)return;
+  const h=ray();if(!h)return;
+  if(place){
+    const b=SLOTS[sel];
+    if(!(inv[b]>0)){toast(`No ${NAMES[b].toLowerCase()} left`);return}
+    if(!inb(h.px,h.py,h.pz)||solid(h.px,h.py,h.pz))return;
+    world[idx(h.px,h.py,h.pz)]=b;
+    if(hits(P.x,P.y,P.z)){world[idx(h.px,h.py,h.pz)]=AIR;return}
+    world[idx(h.px,h.py,h.pz)]=AIR;
+    setBlock(h.px,h.py,h.pz,b);inv[b]--;drawBar();
+  }else{
+    const b=get(h.x,h.y,h.z);
+    setBlock(h.x,h.y,h.z,AIR);
+    if(b===CRYSTAL){
+      found++;const i=crystals.findIndex(c=>c[0]===h.x&&c[1]===h.y&&c[2]===h.z);if(i>=0)crystals.splice(i,1);
+      updateHud();
+      if(!crystals.length){won=true;toast('Every sky crystal is home. The Driftlands are saved!',6000)}
+      else toast(`Sky crystal ${found} found!`);
+    }else{inv[b]=(inv[b]||0)+1;drawBar()}
+  }
+}
+function updateHud(){ccEl.textContent=found;ctEl.textContent=found+crystals.length}
+
+// ---------- physics
+function step(dt){
+  P.yaw-=lookDX*.0022;P.pitch-=lookDY*.0022;lookDX=lookDY=0;
+  P.pitch=Math.max(-1.55,Math.min(1.55,P.pitch));
+  let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,mz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+joy.y;
+  const m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m}
+  const sp=(keys.ShiftLeft||keys.ShiftRight)?7.4:4.8;
+  const s=Math.sin(P.yaw),c=Math.cos(P.yaw);
+  const wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp;
+  const acc=P.ground?18:7;
+  P.vx+=(wx-P.vx)*Math.min(1,acc*dt);P.vz+=(wz-P.vz)*Math.min(1,acc*dt);
+  if((keys.Space||keys.TouchJump)&&P.ground){P.vy=8.6;P.ground=false}
+  P.vy=Math.max(P.vy-26*dt,-40);
+  const n=Math.ceil(dt/(1/120));
+  for(let i=0;i<n;i++){
+    const h=dt/n;
+    let nx=P.x+P.vx*h;if(hits(nx,P.y,P.z)){P.vx=0}else P.x=nx;
+    let nz=P.z+P.vz*h;if(hits(P.x,P.y,nz)){P.vz=0}else P.z=nz;
+    let ny=P.y+P.vy*h;
+    if(hits(P.x,ny,P.z)){
+      if(P.vy<0){
+        const under=get(Math.floor(P.x),Math.floor(P.y-.05),Math.floor(P.z));
+        if(under===CLOUD&&P.vy<-3){P.vy=15.5;P.ground=false;continue}
+        P.ground=true;
+      }
+      P.vy=0;
+    }else{P.y=ny;if(P.vy<0)P.ground=false}
+  }
+  if(P.y<-6){spawn();toast('You fell into the clouds…')}
+}
+
+// ---------- save / restore
+function snapshot(){return{seed,edits:[...edits],inv,found,p:[P.x,P.y,P.z,P.yaw,P.pitch]}}
+function restore(d){
+  if(!d||d.seed!==seed||!Array.isArray(d.edits))return false;
+  for(const [k,v] of d.edits){if(k>=0&&k<world.length){world[k]=v;edits.set(k,v);if(v===AIR){for(let i=crystals.length-1;i>=0;i--){const c=crystals[i];if(idx(c[0],c[1],c[2])===k)crystals.splice(i,1)}}}}
+  if(d.inv)inv=Object.assign(inv,d.inv);found=d.found|0;
+  if(Array.isArray(d.p)){[P.x,P.y,P.z,P.yaw,P.pitch]=d.p}
+  return true;
+}
+const SAVE='driftlands-v1';
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(snapshot()))}catch(e){}}
+
+// ---------- loop
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last=performance.now(),saveT=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(started&&menu.hidden)step(dt);
+  else{P.yaw+=dt*.05}
+  camera.position.set(P.x,P.y+EYE,P.z);camera.rotation.set(P.pitch,P.yaw,0);
+  if(!reduce)for(const g of puffs){g.position.x+=g.userData.v*dt;if(g.position.x>SX*1.6)g.position.x=-SX*.6}
+  const h=started?ray():null;
+  if(h){hl.visible=true;hl.position.set(h.x+.5,h.y+.5,h.z+.5)}else hl.visible=false;
+  if(crystals.length){
+    let best=null,bd=1e9;for(const c of crystals){const d=Math.hypot(c[0]+.5-P.x,c[1]-P.y,c[2]+.5-P.z);if(d<bd){bd=d;best=c}}
+    distEl.textContent=Math.round(bd)+' m';
+    const ang=Math.atan2(best[0]+.5-P.x,best[2]+.5-P.z),rel=ang-(P.yaw+Math.PI);
+    arrow.style.transform=`rotate(${-rel*180/Math.PI}deg)`;
+  }else distEl.textContent='All found';
+  saveT+=dt;if(saveT>4&&started){saveT=0;save()}
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+
+function start(data){
+  generate();
+  let restored=restore(data);
+  if(!restored){try{restored=restore(JSON.parse(localStorage.getItem(SAVE)||'null'))}catch(e){}}
+  if(!restored)spawn();
+  buildAll();drawBar();updateHud();resize();
+  if(restored&&found+crystals.length>0)playBtn.textContent='Continue';
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(()=>snapshot());
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
